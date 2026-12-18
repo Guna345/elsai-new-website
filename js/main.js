@@ -6,19 +6,19 @@ import * as THREE from 'three';
    `screens`      = how many viewport-heights of scrolling it occupies.
    ===================================================================== */
 const COPY = {
-  eyebrow: 'LSI · Team play',
-  heading: 'Every great play is a team play.',
-  sub: 'Scroll to follow the ball from the first pass to the final shot.',
+  eyebrow: 'Agent orchestration, explained on a basketball court',
+  heading: 'The Play',
+  sub: 'A team of AI agents works a lot like a basketball team. Each player has one job, the ball moves from hand to hand, and the whole possession ends in a basket. Scroll through one play to see how agent orchestration works.',
 };
 const CHAPTERS = [
-  { from: 0.3,  still: 1.4,  screens: 0.8, text: 'It starts with one player and one ball.' },
-  { from: 1.4,  still: 3.0,  screens: 1.1, text: 'A single pass links one move to the next.' },
-  { from: 3.0,  still: 4.6,  screens: 1.1, text: 'Each connection carries the play forward.' },
-  { from: 4.6,  still: 6.2,  screens: 1.1, text: 'Momentum builds as the team moves as one.' },
-  { from: 6.2,  still: 7.8,  screens: 1.0, text: 'Six players. One rhythm.' },
-  { from: 7.8,  still: 9.0,  screens: 1.0, text: 'Until the ball finds the right hands.' },
-  { from: 9.0,  still: 10.4, screens: 1.0, text: 'One shot. The whole team behind it.' },
-  { from: 10.4, still: 11.9, screens: 1.0, text: 'Nothing but net.' },
+  { from: 0.3, still: 1.4, screens: 0.8, text: 'The coach trains the team', body: 'Before the game, the coach gives each player one skill: plan, drive, pass, find gaps, shoot. The coach is the human. You give each agent its prompts, tools and know-how before it starts work.', chip: 'Coach → Human' },
+  { from: 1.4, still: 3.0, screens: 1.1, text: 'The basket is the goal. The lines are the scope.', body: 'Every task needs a clear finish and clear limits. Players stay inside the court lines; agents stay inside their scope and guardrails.', chip: 'Court lines → Scope' },
+  { from: 3.0, still: 4.6, screens: 1.1, text: 'Each player does one part, then passes', body: 'Plan reads the defense and starts the play. Drive carries the ball forward. Pass moves it on. Agents run in sequence the same way: each finishes its piece of the task, then hands off to the next.', chip: 'Pass → Handoff' },
+  { from: 4.6, still: 6.2, screens: 1.1, text: 'The ball carries everything so far', body: 'When the ball moves, it brings the whole possession with it. The next player knows where the defense was and what already happened. That is context: each agent picks up the work together with what earlier agents learned.', chip: 'Ball → Context' },
+  { from: 6.2, still: 7.8, screens: 1.0, text: 'Some lanes are blocked', body: 'Defenders close two passing lanes. Those attempts don\'t work: they are dead ends. Agents hit dead ends too: a search that finds nothing, an approach that fails a check.', chip: 'Blocked lane → Dead end' },
+  { from: 7.8, still: 9.0, screens: 1.0, text: 'Dead ends show the way', body: 'Each blocked lane tells the team where the defense is. They swing the ball to the other side, and the shooter comes open. Agents learn from failed paths the same way, and try a better one.', chip: 'Swing the ball → Try another path' },
+  { from: 9.0, still: 10.4, screens: 1.0, text: 'Swish. The task is done.', body: 'The last agent delivers the result. It only works because of every pass that came before it.', chip: 'Basket → Result' },
+  { from: 10.4, still: 11.9, screens: 1.0, text: 'One coach, many teams', body: 'Next, one person directs several agent teams at once, each trying a different play. Most paths end in dead ends, but the ones that score point to the next question.', chip: 'Many teams → Agents in parallel' },
 ];
 const T_END = 12;                 // story clock length (s)
 const OPEN_SCREENS = 0.5;           // scroll before chapter 1 starts
@@ -540,8 +540,8 @@ $('eyebrow').textContent = COPY.eyebrow; $('heading').textContent = COPY.heading
 const beatsEl = $('beats');
 CHAPTERS.forEach(c => {
   const el = document.createElement('p'); el.className = 'beat'; el.style.opacity = 0;
-  el.innerHTML = c.text.split(' ').map(w => `<span class="w">${w} </span>`).join('');
-  beatsEl.appendChild(el); c.el = el; c.words = [...el.querySelectorAll('.w')];
+  el.innerHTML = `<span class="step">Step ${CHAPTERS.indexOf(c) + 1}</span>` + c.text.split(' ').map(w => `<span class="w">${w} </span>`).join('') + `<span class="bd">${c.body}</span>`;
+  beatsEl.appendChild(el); c.el = el; c.words = [...el.querySelectorAll('.w')]; c.bd = el.querySelector('.bd');
 });
 const ticksEl = $('ticks');
 CHAPTERS.forEach((c, i) => {
@@ -616,13 +616,74 @@ function updateDom(S, t) {
     const rev = clamp(local / 0.62) * (c.words.length + 1.5);
     c.el.style.opacity = i === CHAPTERS.length - 1 ? smooth(-0.02, 0.06, local) : inV;
     c.words.forEach((w, j) => { w.style.opacity = clamp(rev - j) * (.35 + .65 * clamp(rev - j - .5)); w.style.transform = `translateY(${(1 - clamp(rev - j)) * 6}px)`; });
+    c.bd.style.opacity = smooth(0.35, 0.7, local); c.bd.style.transform = `translateY(${(1 - smooth(0.35, 0.7, local)) * 8}px)`;
     c.tick.style.width = (clamp(local) * 100) + '%';
   });
   const cur = CHAPTERS.reduce((a, c, i) => S >= c.S - 0.001 ? i + 1 : a, 0);
-  legendItems.forEach(l => l.classList.toggle('on', +l.dataset.at <= cur));
+  legendItems.forEach(l => l.classList.toggle('on', +l.dataset.at === cur));
 }
 
 const ballV = new THREE.Vector3();
+/* =====================================================================
+   ON-COURT WORDING: role tags on players, handoff callout on the ball,
+   Goal/Scope tags and a live "agent run" log. All pure functions of t.
+   ===================================================================== */
+const ROLE = { 9: 'Plan', 3: 'Drive', 5: 'Pass', 7: 'Find gaps', 4: 'Verify', 11: 'Shoot' };
+const stageEl = document.getElementById('stage');
+const labelLayer = document.createElement('div'); labelLayer.className = 'labels'; labelLayer.setAttribute('aria-hidden', 'true');
+stageEl.appendChild(labelLayer);
+const mkTag = (cls, html) => { const d = document.createElement('div'); d.className = 'tag ' + cls; d.innerHTML = html; labelLayer.appendChild(d); return d; };
+const roleTags = Object.fromEntries(IDS.map(id => [id, mkTag('role', ROLE[id])]));
+const handTag = mkTag('hand', '');
+const goalTag = mkTag('note', '<b>Goal</b> the finished task');
+const scopeTag = mkTag('note', '<b>Scope</b> stay inside the lines');
+const LOG = [{ t: 0.3, who: 'Coach', what: 'Skills, prompts and tools loaded' }];
+PASSES.forEach((p, i) => LOG.push({ t: p.t1, who: `${ROLE[p.from]} → ${ROLE[p.to]}`, what: `Handoff · context carried: ${i + 1}` }));
+LOG.push({ t: SHOT.t1, who: ROLE[SHOOTER], what: 'Result delivered · task done', done: true });
+const logEl = document.getElementById('runlog');
+logEl.innerHTML = '<div class="rl-head"><span class="rl-dot"></span>Live agent run<em id="rlActive"></em></div><div class="rl-rows">' +
+  LOG.map(l => `<div class="rl-row${l.done ? ' done' : ''}"><b>${l.who}</b><span>${l.what}</span></div>`).join('') +
+  '</div><div class="rl-ctx"><span>Context</span><div>' + PASSES.map(() => '<i></i>').join('') + '</div></div>';
+const logRows = [...logEl.querySelectorAll('.rl-row')], logPips = [...logEl.querySelectorAll('.rl-ctx i')], rlActive = document.getElementById('rlActive');
+let logN = -1, logAct = '';
+const _pv = new THREE.Vector3();
+function place(el, x, y, z, dx, dy, a) {
+  _pv.set(x, y, z).project(cam);
+  const W = renderer.domElement.clientWidth, H = renderer.domElement.clientHeight;
+  const ok = _pv.z < 1 && a > 0.01;
+  el.style.opacity = ok ? a : 0;
+  if (ok) el.style.transform = `translate(${(_pv.x * .5 + .5) * W + dx}px,${(-_pv.y * .5 + .5) * H + dy}px) translate(-50%,-100%)`;
+}
+let lastPass = -2;
+function updateLabels(t, S) {
+  cam.updateMatrixWorld();
+  const base = smooth(0.35, 0.75, S) * (1 - smooth(SHOT.t1 - 0.2, SHOT.t1 + 0.5, t));
+  const hold = holderOf(t);
+  for (const id of IDS) {
+    const [x, z] = posOf(id, t), el = roleTags[id];
+    el.classList.toggle('has', id === hold);
+    place(el, x, 7.6 + jumpOf(id, t), z, 0, -4, base);
+  }
+  // handoff callout rides with the ball during each pass
+  let pi = -1;
+  PASSES.forEach((p, i) => { if (t > p.t0 - 0.2 && t < p.t1 + 0.7) pi = i; });
+  if (pi >= 0) {
+    const p = PASSES[pi];
+    if (pi !== lastPass) { handTag.innerHTML = `<b>Handoff</b> ${ROLE[p.from]} → ${ROLE[p.to]}<small>+ context carried</small>`; lastPass = pi; }
+    const a = smooth(p.t0 - 0.2, p.t0 + 0.1, t) * (1 - smooth(p.t1 + 0.2, p.t1 + 0.7, t));
+    place(handTag, ballV.x, ballV.y, ballV.z, 0, 78, a);
+  } else handTag.style.opacity = 0;
+  const ga = smooth(1.3, 1.9, t) * (1 - smooth(2.9, 3.3, t));
+  place(goalTag, 0, 11.4, 0, 0, -6, ga);
+  place(scopeTag, -14, 0, -25.4, 0, -4, ga);
+  // live log
+  const n = LOG.reduce((c, l) => t >= l.t ? c + 1 : c, 0);
+  const act = t >= SHOT.t1 ? 'Task done' : ROLE[hold] || '';
+  if (n !== logN) { logRows.forEach((r, i) => r.classList.toggle('on', i < n && i >= n - 2)); logPips.forEach((p, i) => p.classList.toggle('on', i < n - 1)); logN = n; }
+  if (act !== logAct) { rlActive.textContent = act ? ' · ' + act : ''; logAct = act; }
+  logEl.style.opacity = smooth(0.3, 0.7, S);
+}
+
 function frame(now) {
   requestAnimationFrame(frame);
   const dt = Math.min(0.1, (now - lastNow) / 1000); lastNow = now;
@@ -653,6 +714,7 @@ function frame(now) {
   bandTex.offset.x = (now / 1000) * 0.0012;
   updateCamera(t, dt);
   updateDom(S, t);
+  updateLabels(t, S);
   renderer.render(scene, cam);
 }
 requestAnimationFrame(frame);

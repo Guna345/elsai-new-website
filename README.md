@@ -1,4 +1,4 @@
-# LSI — scroll-driven 3D basketball hero (concept)
+# The Play — agent orchestration on a basketball court (scroll story)
 
 A ball is passed through six players on a navy/orange court, then the last player shoots it into the hoop. The story is driven by scrolling (Three.js), with Auto-play, Skip intro and progress ticks.
 

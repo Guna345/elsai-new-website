@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>LSI — Scroll hero concept (basketball)</title>
-<meta name="claude:search" content="A scroll-driven 3D basketball hero page. As you scroll, a ball is passed through six players on a navy and orange court, then the last player shoots it into the hoop. Dark, cinematic, with word-by-word text and Auto-play. A scrolling storytelling concept, similar to editorial scroll-animation landing pages.">
-<meta name="description" content="Scroll-driven 3D hero: the ball moves through five players to the final shot.">
+<title>The Play — agent orchestration on a basketball court</title>
+<meta name="claude:search" content="A scroll-driven 3D basketball story called The Play that explains AI agent orchestration. As you scroll, a coach trains the team, the ball is passed between players, lanes are blocked, and the last player scores. Dark navy and orange court with word-by-word text, a concept chip for each step and Auto-play. Similar to editorial scrollytelling explainers.">
+<meta name="description" content="The Play: agent orchestration explained as one basketball possession, from the coach to the final shot.">
 <script type="importmap">{"imports":{"three":"./vendor/three.module.js"}}</script>
 <style>
   :root{
@@ -48,10 +48,12 @@
   .opening{transition:opacity .15s linear}
   .eyebrow{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--orange);margin-bottom:18px;font-weight:600}
   .heading{font-family:var(--serif);font-weight:400;font-size:clamp(36px,5.2vw,72px);line-height:1.02;letter-spacing:-.02em}
-  .sub{font-family:var(--serif);font-size:clamp(16px,1.5vw,21px);line-height:1.35;color:var(--ink-dim);margin-top:22px;max-width:30ch}
+  .sub{font-family:var(--serif);font-size:clamp(15px,1.3vw,19px);line-height:1.45;color:var(--ink-dim);margin-top:22px;max-width:44ch}
   .beats{position:absolute;inset:0}
   .beat{position:absolute;left:0;top:50%;transform:translateY(-50%);width:100%;
-        font-family:var(--serif);font-size:clamp(26px,3.3vw,46px);line-height:1.12;letter-spacing:-.015em}
+        font-family:var(--serif);font-size:clamp(26px,3vw,42px);line-height:1.12;letter-spacing:-.015em}
+  .beat .step{display:block;font-family:var(--sans,system-ui,sans-serif);font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--orange);font-weight:600;margin-bottom:14px}
+  .beat .bd{display:block;font-family:var(--sans,system-ui,sans-serif);font-size:clamp(15px,1.25vw,18px);line-height:1.5;letter-spacing:0;color:var(--ink-dim);margin-top:18px;max-width:46ch;opacity:0}
   .beat .w{opacity:.0;transition:none;display:inline-block;white-space:pre}
 
   /* ---------- bottom UI ---------- */
@@ -66,8 +68,8 @@
   .ticks button::after{content:"";position:absolute;left:0;right:0;top:6px;height:2px;border-radius:2px;background:rgba(238,243,246,.22)}
   .ticks button i{position:absolute;left:0;top:6px;height:2px;border-radius:2px;background:var(--ink);width:0}
   .legend{display:flex;gap:18px}
-  .legend span{display:inline-flex;align-items:center;gap:7px;opacity:0;transform:translateY(4px);transition:opacity .5s,transform .5s}
-  .legend span.on{opacity:1;transform:none}
+  .legend span{display:none;align-items:center;gap:7px;opacity:0;transform:translateY(4px);transition:opacity .5s,transform .5s}
+  .legend span.on{display:inline-flex;opacity:1;transform:none}
   .legend b{width:9px;height:9px;border-radius:50%;background:var(--orange);display:inline-block}
   .legend b.ring{background:none;border:1.6px solid var(--orange)}
   .legend b.line{border-radius:2px;height:2px;width:14px}
@@ -80,6 +82,31 @@
         background:radial-gradient(ellipse at 70% 50%,#173b5c,var(--navy) 70%)}
   .nogl.show{display:grid}
 
+  /* ---------- on-court wording ---------- */
+  .labels{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+  .tag{position:absolute;left:0;top:0;opacity:0;white-space:nowrap;font-family:var(--sans,system-ui,sans-serif);font-size:12px;font-weight:600;letter-spacing:.02em;color:var(--ink);
+       padding:4px 10px;border-radius:999px;background:rgba(8,22,36,.72);border:1px solid rgba(238,243,246,.22);backdrop-filter:blur(6px)}
+  .tag.role{transition:background .25s,border-color .25s,color .25s}
+  .tag.role.has{background:var(--orange);border-color:var(--orange);color:#fff}
+  .tag.hand{font-size:13px;padding:7px 12px;border-color:var(--orange);background:rgba(8,22,36,.86);text-align:center;line-height:1.25}
+  .tag.hand b,.tag.note b{color:var(--orange);margin-right:6px}
+  .tag.hand small{display:block;font-weight:500;font-size:11px;color:var(--ink-dim);margin-top:1px}
+  .tag.note{border-color:var(--orange);font-weight:500}
+  .runlog{position:absolute;left:clamp(20px,4vw,56px);bottom:58px;width:262px;padding:11px 14px;border-radius:14px;opacity:0;pointer-events:none;
+          background:rgba(8,22,36,.74);border:1px solid rgba(238,243,246,.14);backdrop-filter:blur(8px);font-family:var(--sans,system-ui,sans-serif)}
+  .rl-head{display:flex;align-items:center;gap:8px;white-space:nowrap;font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-dim);font-weight:600}
+  .rl-head em{font-style:normal;color:var(--orange)}
+  .rl-dot{width:7px;height:7px;border-radius:50%;background:var(--orange);animation:rlp 1.4s ease-in-out infinite}
+  @keyframes rlp{50%{opacity:.3}}
+  .rl-rows{margin-top:8px;display:grid;gap:5px}
+  .rl-row{display:none;gap:1px;font-size:12.5px;line-height:1.3}
+  .rl-row.on{display:grid;animation:rlin .4s ease both}
+  @keyframes rlin{from{opacity:0;transform:translateY(5px)}}
+  .rl-row b{font-weight:600;color:var(--ink)} .rl-row span{color:var(--ink-dim);font-size:11.5px}
+  .rl-row.done b{color:var(--orange)}
+  .rl-ctx{margin-top:9px;display:flex;align-items:center;gap:10px;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-dim)}
+  .rl-ctx div{display:flex;gap:4px;flex:1}.rl-ctx i{flex:1;height:5px;border-radius:3px;background:rgba(238,243,246,.14);transition:background .4s}.rl-ctx i.on{background:var(--orange)}
+  @media(max-width:760px){.runlog{display:none}.tag{font-size:11px;padding:3px 8px}}
   /* ---------- article stub (the hand-off after the hero) ---------- */
   .article{position:relative;background:var(--paper);padding:14vh clamp(20px,4vw,56px) 18vh;border-top:1px solid rgba(238,243,246,.07)}
   .article h2{font-family:var(--serif);font-weight:400;font-size:clamp(28px,3.4vw,48px);letter-spacing:-.015em;max-width:18ch}
@@ -110,11 +137,12 @@
 </header>
 
 <main>
-  <section class="hero" id="hero" aria-label="Scroll story: six players pass the ball to a final shot">
+  <section class="hero" id="hero" aria-label="Scroll story: The Play, agent orchestration explained as one basketball possession">
     <div class="stage" id="stage">
       <canvas id="gl" aria-hidden="true"></canvas>
       <div class="dim"></div><div class="mist"></div><div class="grain"></div>
 
+      <aside class="runlog" id="runlog" aria-hidden="true"></aside>
       <div class="copy">
         <div class="opening" id="opening">
           <p class="eyebrow" id="eyebrow"></p>
@@ -132,10 +160,14 @@
           <div class="ticks" id="ticks" aria-label="Story progress"></div>
         </div>
         <div class="right legend" id="legend">
-          <span data-at="1"><b class="ply"></b>Player</span>
-          <span data-at="2"><b class="line"></b>Pass</span>
-          <span data-at="3"><b class="ring"></b>Ball carrier</span>
-          <span data-at="7"><b></b>Shot</span>
+          <span data-at="1"><b class="ring"></b>Coach → Human</span>
+          <span data-at="2"><b class="ring"></b>Court lines → Scope</span>
+          <span data-at="3"><b class="ring"></b>Pass → Handoff</span>
+          <span data-at="4"><b class="ring"></b>Ball → Context</span>
+          <span data-at="5"><b class="ring"></b>Blocked lane → Dead end</span>
+          <span data-at="6"><b class="ring"></b>Swing the ball → Try another path</span>
+          <span data-at="7"><b class="ring"></b>Basket → Result</span>
+          <span data-at="8"><b class="ring"></b>Many teams → Agents in parallel</span>
         </div>
       </div>
       <div class="scrollbar-hint"></div>
@@ -144,12 +176,19 @@
   </section>
 
   <section class="article" id="article">
-    <h2>Placeholder: the page continues here</h2>
-    <p>This block shows the hand-off from the hero into normal page content. Replace it with the real lsi.ai sections.</p>
+    <h2>The analogy at a glance</h2>
+    <p>The Play: agent orchestration, explained on a basketball court.</p>
     <div class="cards">
-      <div class="card"><h3>Section one</h3><p>Placeholder content.</p></div>
-      <div class="card"><h3>Section two</h3><p>Placeholder content.</p></div>
-      <div class="card"><h3>Section three</h3><p>Placeholder content.</p></div>
+      <div class="card"><h3>Coach</h3><p>The human who sets up the agents</p></div>
+      <div class="card"><h3>Practice</h3><p>Prompts, tools and skills</p></div>
+      <div class="card"><h3>Point guard</h3><p>Orchestrator or planner agent</p></div>
+      <div class="card"><h3>Each player</h3><p>A specialised agent</p></div>
+      <div class="card"><h3>A pass</h3><p>A handoff to the next agent</p></div>
+      <div class="card"><h3>The ball</h3><p>Context and state</p></div>
+      <div class="card"><h3>Court lines</h3><p>Scope and guardrails</p></div>
+      <div class="card"><h3>Blocked lane</h3><p>A dead end the team learns from</p></div>
+      <div class="card"><h3>The basket</h3><p>The finished task</p></div>
+      <div class="card"><h3>Many teams</h3><p>Agents running in parallel</p></div>
     </div>
   </section>
 </main>
