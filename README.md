@@ -18,3 +18,7 @@ Rebuild the single file after changes (needs `npm i esbuild`):
 - `?t=5.2` freezes the story clock; `?record=1` records a preview video (see `js/record.js`).
 
 `preview/lsi-hero-preview.mp4` is a rendered walkthrough.
+
+## Themes / branches
+- `main`: ivory / charcoal / clay-orange theme (palette taken from the reference page's CSS), with topographic contour lines on the court.
+- `v1-navy-court`: the earlier navy and burnt-orange version of the same story.
