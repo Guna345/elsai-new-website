@@ -272,8 +272,8 @@ const cam = new THREE.PerspectiveCamera(32, 1, 0.5, 400);
 cam.up.set(0, 0, -1);                       // screen-up = -z => hoop on the right, bottom of image = +z
 
 /* lights: low warm sun for long diagonal shadows + cool fill */
-scene.add(new THREE.HemisphereLight(0xffffff, 0xd9d4c6, 1.5));
-const sun = new THREE.DirectionalLight(0xfff4e6, 2.1);
+scene.add(new THREE.HemisphereLight(0xffffff, 0xe4e2da, 1.75));
+const sun = new THREE.DirectionalLight(0xffffff, 1.7);
 sun.position.set(34, 30, -26);
 sun.target.position.set(-18, 0, 4);
 sun.castShadow = true;
@@ -290,16 +290,16 @@ function makeCourtTexture() {
   const g = c.getContext('2d');
   const cx = x => (x - X0) * PX, cz = z => (z - Z0) * PX;
   // base: navy with a worn, mottled feel
-  g.fillStyle = '#ebe8dd'; g.fillRect(0, 0, W, H);
+  g.fillStyle = '#f5f4ef'; g.fillRect(0, 0, W, H);
   const grd = g.createRadialGradient(cx(-18), cz(0), 80, cx(-18), cz(0), W * .55);
-  grd.addColorStop(0, 'rgba(255,255,255,.55)'); grd.addColorStop(1, 'rgba(120,112,96,.22)');
+  grd.addColorStop(0, 'rgba(255,255,255,.7)'); grd.addColorStop(1, 'rgba(140,138,128,.14)');
   g.fillStyle = grd; g.fillRect(0, 0, W, H);
   // out-of-bounds apron (darker), orange strip behind baseline like the reference image
-  g.fillStyle = 'rgba(20,20,19,.045)';
+  g.fillStyle = 'rgba(20,20,19,.03)';
   g.fillRect(0, 0, W, cz(-25)); g.fillRect(0, cz(25), W, H - cz(25)); g.fillRect(0, 0, cx(-47.5), H);
-  g.fillStyle = '#e3dacc'; g.fillRect(cx(5.25), 0, W - cx(5.25), H);
+  g.fillStyle = '#e8e6de'; g.fillRect(cx(5.25), 0, W - cx(5.25), H);
   // paint (the key)
-  g.fillStyle = '#efc9b3'; g.fillRect(cx(-13.75), cz(-8), cx(5.25) - cx(-13.75), 16 * PX);
+  g.fillStyle = '#e9e7df'; g.fillRect(cx(-13.75), cz(-8), cx(5.25) - cx(-13.75), 16 * PX);
   // grain / wear
   const img = g.getImageData(0, 0, W, H), d = img.data;
   for (let i = 0; i < d.length; i += 4) { const n = (Math.random() - .5) * 7; d[i] += n; d[i + 1] += n; d[i + 2] += n; }
@@ -310,7 +310,7 @@ function makeCourtTexture() {
     g.moveTo(x, y); g.lineTo(x + (Math.random() - .5) * 220, y + (Math.random() - .5) * 220); g.stroke();
   }
   // contour lines (the topographic feel of the reference)
-  g.lineWidth = 1.2; g.strokeStyle = 'rgba(20,20,19,.07)';
+  g.lineWidth = 1.2; g.strokeStyle = 'rgba(20,20,19,.06)';
   for (let r = 4; r < 90; r += 3.2) {
     g.beginPath();
     for (let a = 0; a <= 6.2832 + .05; a += .05) {
@@ -321,7 +321,7 @@ function makeCourtTexture() {
     g.stroke();
   }
   // lines
-  g.strokeStyle = 'rgba(20,20,19,.62)'; g.lineWidth = 0.15 * PX; g.lineCap = 'butt'; g.lineJoin = 'miter';
+  g.strokeStyle = 'rgba(20,20,19,.5)'; g.lineWidth = 0.14 * PX; g.lineCap = 'butt'; g.lineJoin = 'miter';
   const rect = (x0, z0, x1, z1) => g.strokeRect(cx(x0), cz(z0), (x1 - x0) * PX, (z1 - z0) * PX);
   const arc = (x, z, r, a0, a1, ccw = false) => { g.beginPath(); g.arc(cx(x), cz(z), r * PX, a0, a1, ccw); g.stroke(); };
   rect(-41.75, -25, 5.25, 25);                          // court boundary (half court + centre line)
@@ -361,7 +361,7 @@ function makeBandTexture() {
   const g = c.getContext('2d'); g.filter = 'blur(26px)';
   const bands = [[40, 70, .34], [170, 28, .2], [260, 120, .38], [430, 40, .22], [520, 90, .3], [690, 55, .26], [790, 140, .36], [960, 36, .2]];
   for (let k = -1; k <= 1; k++) for (const [u, w, a] of bands) {
-    g.fillStyle = `rgba(70,62,50,${a * 0.5})`;
+    g.fillStyle = `rgba(90,88,80,${a * 0.34})`;
     const o = u + k * S;
     g.beginPath(); g.moveTo(o, -S); g.lineTo(o + w, -S); g.lineTo(o + w - 2 * S, S); g.lineTo(o - 2 * S, S); g.closePath(); g.fill();
     g.beginPath(); g.moveTo(o, 0); g.lineTo(o + w, 0); g.lineTo(o + w - S, S); g.lineTo(o - S, S); g.closePath(); g.fill();
@@ -380,7 +380,7 @@ const rimMat = new THREE.MeshStandardMaterial({ color: 0xd97757, emissive: 0x4a2
 const board = new THREE.Mesh(new THREE.BoxGeometry(.14, 3.5, 6),
   new THREE.MeshPhysicalMaterial({ color: 0x9c9a90, transparent: true, opacity: .2, roughness: .05, metalness: 0, clearcoat: 1 }));
 board.position.set(1.32, 10.8, 0); board.castShadow = true; hoop.add(board);
-const boardFrame = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(.16, 3.5, 6)), new THREE.LineBasicMaterial({ color: 0x30302e }));
+const boardFrame = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(.16, 3.5, 6)), new THREE.LineBasicMaterial({ color: 0x87867f }));
 boardFrame.position.copy(board.position); hoop.add(boardFrame);
 const shootSq = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(.17, 1.4, 2)), new THREE.LineBasicMaterial({ color: 0xd97757 }));
 shootSq.position.set(1.28, 10.3, 0); hoop.add(shootSq);
@@ -412,18 +412,18 @@ const net = new THREE.Group(); net.position.set(0, 10, 0); hoop.add(net);
 /* ---------------- players (stylised low-poly) ---------------- */
 function numberTexture(n) {
   const c = document.createElement('canvas'); c.width = c.height = 128;
-  const g = c.getContext('2d'); g.fillStyle = '#faf9f5'; g.font = '800 104px "Helvetica Neue",Arial,sans-serif';
+  const g = c.getContext('2d'); g.fillStyle = '#141413'; g.font = '800 104px "Helvetica Neue",Arial,sans-serif';
   g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(String(n), 64, 70);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
 }
 const M = {
-  jersey: new THREE.MeshStandardMaterial({ color: 0x30302e, roughness: .7 }),
-  trim: new THREE.MeshStandardMaterial({ color: 0x87867f, roughness: .6 }),
-  shorts: new THREE.MeshStandardMaterial({ color: 0x141413, roughness: .8 }),
+  jersey: new THREE.MeshStandardMaterial({ color: 0xb4b2a8, roughness: .7 }),
+  trim: new THREE.MeshStandardMaterial({ color: 0xd1cfc5, roughness: .6 }),
+  shorts: new THREE.MeshStandardMaterial({ color: 0x87867f, roughness: .8 }),
   shoe: new THREE.MeshStandardMaterial({ color: 0xfaf9f5, roughness: .45 }),
-  hair: new THREE.MeshStandardMaterial({ color: 0x141413, roughness: .9 }),
+  hair: new THREE.MeshStandardMaterial({ color: 0x5e5d59, roughness: .9 }),
 };
-const SKIN = { 9: 0xb0aea5, 3: 0x87867f, 5: 0xc3c0b6, 7: 0x9a988f, 4: 0xa7a59c, 11: 0xb9b6ab };
+const SKIN = { 9: 0xdad8ce, 3: 0xc3c1b7, 5: 0xe4e2d9, 7: 0xcdcbc1, 4: 0xd6d4ca, 11: 0xe0ded5 };
 const BASIS = (() => { // plane basis on the upper back: x->+z (shoulder line), y->forward/up, z->normal (back/up)
   const n = new THREE.Vector3(-0.55, 0.85, 0).normalize(), x = new THREE.Vector3(0, 0, 1), y = new THREE.Vector3().crossVectors(n, x);
   return new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, y, n));
@@ -618,7 +618,7 @@ function updateCamera(t, dt) {
 
 function updateDom(S, t) {
   // opening copy fades as soon as scrolling starts
-  $('opening').style.opacity = String(1 - smooth(0.02, 0.32, S));
+  $('opening').style.opacity = String(1 - smooth(0.02, 0.32, S)); $('openfade').style.opacity = String(1 - smooth(0.02, 0.4, S));
   $('hintScroll').classList.toggle('gone', S > 0.08);
   CHAPTERS.forEach((c, i) => {
     const local = (S - c.S) / c.screens;                         // 0..1 over the chapter

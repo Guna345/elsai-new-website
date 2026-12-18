@@ -20,5 +20,5 @@ Rebuild the single file after changes (needs `npm i esbuild`):
 `preview/lsi-hero-preview.mp4` is a rendered walkthrough.
 
 ## Themes / branches
-- `main`: ivory / charcoal / clay-orange theme (palette taken from the reference page's CSS), with topographic contour lines on the court.
+- `main`: Anthropic-style theme: near-white `#faf9f5` ground, soft grey court and figures, charcoal serif type, one orange accent, centred opening title.
 - `v1-navy-court`: the earlier navy and burnt-orange version of the same story.
