@@ -304,7 +304,7 @@ function makeCourtTexture() {
   g.fillStyle = grd; g.fillRect(0, 0, W, H);
   // out-of-bounds apron (darker), orange strip behind baseline like the reference image
   g.fillStyle = 'rgba(5,14,24,.45)';
-  g.fillRect(0, 0, W, cz(-25)); g.fillRect(0, cz(25), W, H - cz(25)); g.fillRect(0, 0, cx(-47.5), H);
+  g.clearRect(0, 0, W, cz(-25)); g.clearRect(0, cz(25), W, H - cz(25)); g.clearRect(0, 0, cx(-41.75), H);   // outside the lines = the page background
   g.fillStyle = '#b9501f'; g.fillRect(cx(5.25), 0, W - cx(5.25), H);
   g.fillStyle = 'rgba(0,0,0,.18)'; g.fillRect(cx(5.25), 0, W - cx(5.25), H);
   // paint (the key)
@@ -345,12 +345,12 @@ function makeCourtTexture() {
 const courtTex = makeCourtTexture();
 const court = new THREE.Mesh(
   new THREE.PlaneGeometry(X1 - X0, Z1 - Z0),
-  new THREE.MeshStandardMaterial({ map: courtTex, roughness: 0.78, metalness: 0.0 }));
+  new THREE.MeshStandardMaterial({ map: courtTex, roughness: 0.78, metalness: 0.0, transparent: true }));
 court.rotation.x = -Math.PI / 2;
 court.position.set((X0 + X1) / 2, 0, (Z0 + Z1) / 2);
 court.receiveShadow = true;
 scene.add(court);
-const ground = new THREE.Mesh(new THREE.PlaneGeometry(600, 600), new THREE.MeshStandardMaterial({ color: 0x0b2033, roughness: 1 }));
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(600, 600), new THREE.MeshBasicMaterial({ color: 0x0a1e30, toneMapped: false }));
 ground.rotation.x = -Math.PI / 2; ground.position.y = -0.02; ground.receiveShadow = true; scene.add(ground);
 
 /* drifting diagonal light/shadow bands (the "tree shadows" in the reference image) */
