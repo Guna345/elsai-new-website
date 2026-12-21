@@ -53,24 +53,31 @@ function sampleKeys(keys, t) {
    World units are feet. Hoop centre is the origin, court extends to -x,
    baseline is at x = +5.25, camera looks down with +x to the right.
    =================================================================== */
-const ROUTES = {            // [t, x, z]   — six players
-  9:  [[0,-28.7,14],[1.4,-25.5,12.8],[3.5,-21,14],[6,-17,17],[9,-13,19],[12,-9,20]],
-  3:  [[0,-20.5,12.4],[1.4,-20.5,11],[2.0,-20.8,10.2],[3.0,-19,8.6],[5,-16,10],[8,-12,12],[12,-8,12.5]],
-  5:  [[0,-27,6.8],[1.4,-24,6.2],[3.0,-20.5,5.2],[3.6,-19,4],[4.6,-18,3],[7,-14,5],[12,-9,6]],
-  7:  [[0,-19.7,2.9],[1.4,-18.5,2.2],[3.0,-17,1],[4.6,-15.5,0],[5.2,-14.5,-0.5],[6.2,-13,-1.5],[6.8,-12,-2],[9,-10,1],[12,-8,3]],
-  4:  [[0,-24,-4.5],[1.4,-22.5,-5],[3.5,-20,-6.5],[5.2,-18,-8],[6.2,-16.5,-8.8],[6.8,-15.5,-9],[7.8,-13.5,-9.2],[8.4,-12.5,-9],[9,-11.5,-8.5],[12,-9,-6]],
-  11: [[0,-13,-3.4],[1.4,-13,-4.5],[3.0,-12.5,-6],[5.0,-11.5,-8],[7.0,-10.5,-9],[7.8,-9.5,-8.5],[8.4,-8.5,-7.5],[9.0,-7.2,-6.5],[9.5,-6.8,-6.2],[10.1,-6.8,-6.2],[12,-6.5,-5.8]],
+const ROUTES = {            // [t, x, z]   — six players, spread wide so every pass is a visible journey
+  9:  [[0,-34,12],[3.0,-33,12],[7.7,-32,11],[8.35,-31,10],[12,-30,9]],
+  3:  [[0,-23,14],[3.0,-23,14],[3.5,-23,14],[4.1,-16,19],[6,-15.5,19.5],[12,-15,19.5]],
+  5:  [[0,-30,2],[3.0,-28,3],[4.6,-27,4],[7,-26,4],[12,-25,4]],
+  7:  [[0,-20,-6],[5.0,-19,-7],[5.5,-19,-7],[12,-18,-7]],
+  4:  [[0,-25,-18],[5.8,-24,-18],[6.3,-24,-18],[8.2,-24,-18],[12,-23,-17]],
+  11: [[0,-10,14],[7,-10,14],[8.35,-11,12],[8.85,-11,10.5],[12,-11,10]],
+  21: [[0,-31,-33],[5.6,-31,-33],[6.9,-25.5,-7],[7.6,-25.5,-7],[8.4,-26,-7],[10.6,-26,-7]],      // defender 1: closes the 4→5 lane
+  22: [[0,-14,-33],[5.8,-14,-33],[7.0,-21.5,-12.5],[7.6,-21.5,-12.5],[8.4,-21,-12],[10.6,-21,-12]], // defender 2: closes the 4→7 lane
+  23: [[0,-2,24],[6.0,-3,24],[6.8,-12,15.2],[7.9,-12.5,14.8],[8.7,-6,20],[10.6,-5,21]],          // defender 3: guards the shooter, then drifts away
 };
-const IDS = [9, 3, 5, 7, 4, 11];     // add/remove players here (and in ROUTES / PASSES)
+const IDS = [9, 3, 5, 7, 4, 11];     // the offence
+const DEF = [21, 22, 23];            // defenders (step 5-6)
+const ALL = [...IDS, ...DEF];
 const SHOOTER = 11;
 const PASSES = [
-  { from: 9, to: 3,  t0: 1.4, t1: 2.0 },
-  { from: 3, to: 5,  t0: 3.0, t1: 3.6 },
-  { from: 5, to: 7,  t0: 4.6, t1: 5.2 },
-  { from: 7, to: 4,  t0: 6.2, t1: 6.8 },
-  { from: 4, to: 11, t0: 7.8, t1: 8.4 },
+  { from: 9, to: 3,  t0: 3.0, t1: 3.5 },
+  { from: 3, to: 5,  t0: 4.1, t1: 4.6 },
+  { from: 5, to: 7,  t0: 5.0, t1: 5.5 },
+  { from: 7, to: 4,  t0: 5.8, t1: 6.3 },
+  { from: 4, to: 9,  t0: 7.7, t1: 8.2 },     // the swing
+  { from: 9, to: 11, t0: 8.35, t1: 8.85 },
 ];
-const SHOT = { t0: 9.5, t1: 10.4 };
+const BLOCKED = [{ from: 4, to: 5, t: 6.5 }, { from: 4, to: 7, t: 6.9 }];   // lanes closed in step 5
+const SHOT = { t0: 9.6, t1: 10.4 };
 const GATHER = SHOT.t0 - 0.55;                         // shooter starts lifting the ball
 const LAST_CATCH = PASSES[PASSES.length - 1].t1;
 const HOOP = new THREE.Vector3(0, 10, 0);
@@ -83,7 +90,7 @@ function velOf(id, t) {
 }
 // cumulative distance (for run-cycle phase), sampled once
 const CUM = {};
-for (const id of IDS) {
+for (const id of ALL) {
   const arr = [0], N = Math.ceil(T_END * 30);
   for (let i = 1; i <= N; i++) { const v = velOf(id, i / 30); arr.push(arr[i - 1] + Math.hypot(v[0], v[1]) / 30); }
   CUM[id] = arr;
@@ -207,16 +214,17 @@ function ballPos(t, out) {
 
 /* camera keyframes: [t, px,py,pz, lx,ly,lz] */
 const CAM = [
-  [0,    -11, 68, 14,   -11, 0, 3],
-  [1.4,  -28, 44, 26,   -25, 0, 11],
-  [3.0,  -26, 40, 22,   -21, 0, 8],
-  [4.6,  -23, 38, 17,   -17, 0, 3],
-  [6.2,  -21, 38, 12,   -15, 0, -3],
-  [7.8,  -17, 36, 6,    -11, 0, -7],
-  [9.0,  -22, 27, 17,   -7,  3, -4],
-  [9.5,  -25, 22, 18,   -4,  6.5, -3.5],
-  [10.4, -8,  13, 11,   0,   9, 0],
-  [12,   -11, 44, 18,   -5,  3, 0],
+  [0,    -23, 100, 12,  -23, 0, 5],
+  [1.4,  -23, 96, 12,   -23, 0, 5],
+  [3.0,  -23, 92, 12,   -23, 0, 3],
+  [4.6,  -23, 90, 10,   -23, 0, 2],
+  [6.2,  -23, 90, 9,    -23, 0, 0],
+  [7.8,  -23, 90, 10,   -23, 0, 2],
+  [9.0,  -22, 50, 24,   -12, 2, 6],
+  [9.5,  -26, 27, 24,   -6,  5, 3.5],
+  [10.4, -10, 16, 14,    0,  9, 0],
+  [11.3, -18, 122, 6,   -18, 0, 0.5],
+  [12,   -18, 118, 6,   -18, 0, 0.5],
 ];
 
 /* ---- scroll <-> story-time map (like the reference's storyAt/scrollAt) ---- */
@@ -413,25 +421,29 @@ const M = {
   shoe: new THREE.MeshStandardMaterial({ color: 0xf1f4f6, roughness: .45 }),
   hair: new THREE.MeshStandardMaterial({ color: 0x120e0c, roughness: .9 }),
 };
-const SKIN = { 9: 0xa8683f, 3: 0x7a4a2c, 5: 0xb97c52, 7: 0x8d5836, 4: 0x9a6038, 11: 0xb37649 };
+const SKIN = { 9: 0xa8683f, 3: 0x7a4a2c, 5: 0xb97c52, 7: 0x8d5836, 4: 0x9a6038, 11: 0xb37649, 21: 0x8d5836, 22: 0xa8683f, 23: 0x7a4a2c, 99: 0xb97c52 };
+const MD = { jersey: new THREE.MeshStandardMaterial({ color: 0x6b3434, roughness: .7 }), trim: new THREE.MeshStandardMaterial({ color: 0xc9a0a0, roughness: .6 }) };
+const MC = { jersey: new THREE.MeshStandardMaterial({ color: 0xe8edf0, roughness: .7 }), trim: new THREE.MeshStandardMaterial({ color: 0xe0642a, roughness: .6 }) };
 const BASIS = (() => { // plane basis on the upper back: x->+z (shoulder line), y->forward/up, z->normal (back/up)
   const n = new THREE.Vector3(-0.55, 0.85, 0).normalize(), x = new THREE.Vector3(0, 0, 1), y = new THREE.Vector3().crossVectors(n, x);
   return new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, y, n));
 })();
-function makePlayer(id) {
+function makePlayer(id, kind = 'o') {
+  const MM = kind === 'd' ? MD : kind === 'c' ? MC : M;
   const root = new THREE.Group(), body = new THREE.Group(); root.add(body);
   const skin = new THREE.MeshStandardMaterial({ color: SKIN[id], roughness: .7 });
   const add = (geo, mat, parent, x = 0, y = 0, z = 0) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = true; parent.add(m); return m; };
   // torso: elliptical column + shoulder capsule (shoulder line along z)
-  const torso = add(new THREE.CylinderGeometry(.62, .55, 2.0, 16), M.jersey, body, 0, 4.15, 0); torso.scale.set(.72, 1, 1.28);
-  const sh = add(new THREE.CapsuleGeometry(.46, 1.05, 6, 12), M.jersey, body, 0, 5.05, 0); sh.rotation.x = Math.PI / 2;
-  const trim = add(new THREE.TorusGeometry(.5, .04, 6, 20), M.trim, body, 0, 5.3, 0); trim.rotation.x = Math.PI / 2; trim.scale.set(.75, 1.4, 1); trim.visible = true;
+  const torso = add(new THREE.CylinderGeometry(.62, .55, 2.0, 16), MM.jersey, body, 0, 4.15, 0); torso.scale.set(.72, 1, 1.28);
+  const sh = add(new THREE.CapsuleGeometry(.46, 1.05, 6, 12), MM.jersey, body, 0, 5.05, 0); sh.rotation.x = Math.PI / 2;
+  const trim = add(new THREE.TorusGeometry(.5, .04, 6, 20), MM.trim, body, 0, 5.3, 0); trim.rotation.x = Math.PI / 2; trim.scale.set(.75, 1.4, 1); trim.visible = true;
   add(new THREE.BoxGeometry(1.05, .95, 1.5), M.shorts, body, 0, 3.12, 0);
   // head
   add(new THREE.SphereGeometry(.5, 20, 16), skin, body, .08, 5.95, 0);
   const hair = add(new THREE.SphereGeometry(.53, 20, 12, 0, Math.PI * 2, 0, Math.PI * .56), M.hair, body, .0, 6.0, 0); hair.rotation.z = .12;
   // number on the upper back
   const num = new THREE.Mesh(new THREE.PlaneGeometry(1.15, 1.15), new THREE.MeshBasicMaterial({ map: numberTexture(id), transparent: true, toneMapped: false }));
+  if (kind === 'c') num.visible = false;
   num.quaternion.copy(BASIS); num.position.set(-.5, 4.95, 0); body.add(num);
   // jointed limbs: hip/shoulder group -> knee/elbow group. rotation.z swings in the run plane.
   const seg = (len, r, mat, parent) => add(new THREE.CapsuleGeometry(r, len, 4, 10), mat, parent, 0, -(len / 2 + r) + 0.12, 0);
@@ -455,7 +467,11 @@ function makePlayer(id) {
   scene.add(root);
   return { id, root, body, legL, legR, armL, armR };
 }
-const players = Object.fromEntries(IDS.map(id => [id, makePlayer(id)]));
+const players = Object.fromEntries(ALL.map(id => [id, makePlayer(id, DEF.includes(id) ? 'd' : 'o')]));
+const COACH_AT = [-22, 29];
+const coach = makePlayer(99, 'c');
+coach.root.position.set(COACH_AT[0], 0, COACH_AT[1]); coach.root.rotation.y = Math.PI / 2;
+coach.armR.sh.rotation.z = 2.2; coach.armR.el.rotation.z = 0.4; coach.armL.sh.rotation.z = 0.5; coach.armL.el.rotation.z = 1.2;
 
 function posePlayer(P, t) {
   const id = P.id, [x, z] = posOf(id, t), h = headingOf(id, t);
@@ -528,9 +544,94 @@ function updateTrails(t) {
     const { SEG, t0, t1 } = m.userData, f = clamp((t - t0) / (t1 - t0));
     m.geometry.setDrawRange(0, Math.floor(f * SEG) * 6 * 6);
     m.visible = f > 0;
-    m.material.opacity = lerp(1, 0.42, smooth(t1, t1 + 1.0, t));
+    m.material.opacity = lerp(1, 0.78, smooth(t1, t1 + 1.0, t));
   });
 }
+
+
+/* =====================================================================
+   STORY VISUALS — coach links, goal/scope glow, passing lanes, blocked
+   lanes, and the "many teams" finale. All driven by story time t.
+   ===================================================================== */
+const dashTex = (() => {
+  const c = document.createElement('canvas'); c.width = 64; c.height = 16;
+  const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, 36, 16);
+  const t = new THREE.CanvasTexture(c); t.wrapS = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; return t;
+})();
+function makeLane(color, width = 0.42, dashed = true, y = 0.11) {
+  const geo = new THREE.PlaneGeometry(1, width); geo.rotateX(-Math.PI / 2);
+  const mat = new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0, depthWrite: false, toneMapped: false });
+  if (dashed) { mat.map = dashTex.clone(); mat.map.wrapS = THREE.RepeatWrapping; mat.map.needsUpdate = true; }
+  const m = new THREE.Mesh(geo, mat); m.renderOrder = 5; m.frustumCulled = false; m.visible = false; m.userData.y = y; scene.add(m); return m;
+}
+function setLane(m, x1, z1, x2, z2, a) {
+  const dx = x2 - x1, dz = z2 - z1, len = Math.hypot(dx, dz);
+  m.position.set((x1 + x2) / 2, m.userData.y, (z1 + z2) / 2); m.rotation.y = -Math.atan2(dz, dx); m.scale.set(len, 1, 1);
+  if (m.material.map) m.material.map.repeat.set(len / 1.7, 1);
+  m.material.opacity = a; m.visible = a > 0.01;
+}
+const coachLanes = IDS.map(() => makeLane(0xcfe0ec, 0.3));
+const passLanes = PASSES.map(() => makeLane(0xe0642a, 0.5));
+const badLanes = BLOCKED.map(() => makeLane(0xff4d55, 0.55, false));
+const badBars = BLOCKED.map(() => {
+  const m = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.35, 5), new THREE.MeshBasicMaterial({ color: 0xff4d55, transparent: true, opacity: 0, toneMapped: false }));
+  m.renderOrder = 6; m.visible = false; scene.add(m); return m;
+});
+const manyLanes = Array.from({ length: 6 }, () => makeLane(0xcfe0ec, 0.45, true, 0.5));
+
+// court boundary ("scope") strips
+const scopeMat = new THREE.MeshBasicMaterial({ color: 0xff8a4d, transparent: true, opacity: 0, depthWrite: false, toneMapped: false });
+const scopeStrips = [[-41.75, -25, 5.25, -25], [-41.75, 25, 5.25, 25], [-41.75, -25, -41.75, 25], [5.25, -25, 5.25, 25]].map(([x1, z1, x2, z2]) => {
+  const horiz = z1 === z2, m = new THREE.Mesh(new THREE.PlaneGeometry(horiz ? x2 - x1 + 0.7 : 0.7, horiz ? 0.7 : z2 - z1 + 0.7), scopeMat);
+  m.rotation.x = -Math.PI / 2; m.position.set((x1 + x2) / 2, 0.1, (z1 + z2) / 2); m.renderOrder = 5; scene.add(m); return m;
+});
+// goal glow
+const glowTex = (() => {
+  const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d');
+  const gr = g.createRadialGradient(64, 64, 0, 64, 64, 64); gr.addColorStop(0, 'rgba(255,170,100,1)'); gr.addColorStop(.35, 'rgba(255,120,50,.45)'); gr.addColorStop(1, 'rgba(255,100,40,0)');
+  g.fillStyle = gr; g.fillRect(0, 0, 128, 128); return new THREE.CanvasTexture(c);
+})();
+const goalGlow = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }));
+goalGlow.position.set(0, 10, 0); goalGlow.renderOrder = 7; scene.add(goalGlow);
+const goalFloor = new THREE.Mesh(new THREE.RingGeometry(3.6, 4.2, 64), new THREE.MeshBasicMaterial({ color: 0xff8a4d, transparent: true, opacity: 0, depthWrite: false, toneMapped: false }));
+goalFloor.rotation.x = -Math.PI / 2; goalFloor.position.set(0, 0.12, 0); goalFloor.renderOrder = 5; scene.add(goalFloor);
+
+// step 8: six small courts
+const MANY = { cx: -20, dx: 21, dz: 14.5, w: 18.5, h: 12.5, scored: [true, false, false, true, true, false] };
+function miniCourtTex(i) {
+  const W = 440, H = 290, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d');
+  g.fillStyle = '#10304d'; g.fillRect(0, 0, W, H);
+  g.fillStyle = 'rgba(194,85,31,.55)'; g.fillRect(W - 150, H / 2 - 52, 150, 104);
+  g.strokeStyle = 'rgba(214,224,231,.8)'; g.lineWidth = 3; g.strokeRect(5, 5, W - 10, H - 10);
+  g.strokeRect(W - 150, H / 2 - 52, 150, 104);
+  g.beginPath(); g.arc(W - 8, H / 2, 130, Math.PI / 2, Math.PI * 1.5); g.stroke();
+  g.fillStyle = '#e0642a'; g.beginPath(); g.arc(W - 20, H / 2, 7, 0, 7); g.fill();
+  // a different play in each court: dashed path from the left, five touches
+  const sc = MANY.scored[i], r = k => ((Math.sin(i * 12.9 + k * 78.2) * 43758.5) % 1 + 1) % 1;
+  const pts = [[50, 60 + r(1) * 170]]; for (let k = 1; k < 5; k++) pts.push([50 + k * 62 + r(k + 2) * 30, 40 + r(k + 5) * 210]);
+  pts.push(sc ? [W - 24, H / 2] : [pts[4][0] + 22, pts[4][1]]);
+  g.setLineDash([9, 8]); g.strokeStyle = sc ? '#2dd4bf' : '#ff4d55'; g.lineWidth = 3.5; g.beginPath(); pts.forEach((q, k) => k ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1])); g.stroke(); g.setLineDash([]);
+  g.fillStyle = '#e8eef2'; pts.slice(0, 5).forEach(q => { g.beginPath(); g.arc(q[0], q[1], 7, 0, 7); g.fill(); });
+  if (!sc) { const q = pts[5]; g.strokeStyle = '#ff4d55'; g.lineWidth = 7; g.beginPath(); g.moveTo(q[0], q[1] - 26); g.lineTo(q[0], q[1] + 26); g.stroke(); }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
+}
+const manyGroup = new THREE.Group(); scene.add(manyGroup);
+const minis = Array.from({ length: 6 }, (_, i) => {
+  const col = i % 3, row = (i / 3) | 0, cx = MANY.cx + (col - 1) * MANY.dx, cz = (row - 0.5) * MANY.dz;
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(MANY.w, MANY.h), new THREE.MeshBasicMaterial({ map: miniCourtTex(i), transparent: true, opacity: 0, toneMapped: false }));
+  m.rotation.x = -Math.PI / 2; m.position.set(cx, 0.25, cz); m.renderOrder = 4; manyGroup.add(m);
+  const good = MANY.scored[i], hx = cx + MANY.w / 2 - 1.1;
+  const mark = good
+    ? new THREE.Mesh(new THREE.RingGeometry(1.5, 2.1, 40), new THREE.MeshBasicMaterial({ color: 0x2dd4bf, transparent: true, opacity: 0, toneMapped: false }))
+    : new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.3, 3.6), new THREE.MeshBasicMaterial({ color: 0xff4d55, transparent: true, opacity: 0, toneMapped: false }));
+  if (good) mark.rotation.x = -Math.PI / 2;
+  mark.position.set(good ? hx - 1.2 : cx + 1.5, 0.35, good ? cz : cz); mark.renderOrder = 6; manyGroup.add(mark);
+  return { m, mark, cx, cz, good };
+});
+const veil = new THREE.Mesh(new THREE.PlaneGeometry(400, 400), new THREE.MeshBasicMaterial({ color: 0x0a1e30, transparent: true, opacity: 0, depthWrite: false, toneMapped: false }));
+veil.rotation.x = -Math.PI / 2; veil.position.set(-22, 0.2, 0); veil.renderOrder = 3; manyGroup.add(veil);
+manyGroup.visible = false;
+const coachHead = new THREE.Vector3();
 
 /* =====================================================================
    DOM: copy, beats, ticks, legend
@@ -637,9 +738,17 @@ const roleTags = Object.fromEntries(IDS.map(id => [id, mkTag('role', ROLE[id])])
 const handTag = mkTag('hand', '');
 const goalTag = mkTag('note', '<b>Goal</b> the finished task');
 const scopeTag = mkTag('note', '<b>Scope</b> stay inside the lines');
+const coachTag = mkTag('note', '<b>Coach</b> you');
+const ctxTag = mkTag('note', '<b>Context</b> every touch, kept');
+const deadTags = BLOCKED.map(() => mkTag('bad', '<b>Dead end</b>'));
+const openTag = mkTag('note', '<b>Open look</b> another path works');
+const doneTag = mkTag('note', '<b>Task done</b> the result is delivered');
+const manyTags = minis.map(m => mkTag(m.good ? 'good' : 'bad', m.good ? '<b>Scored</b>' : '<b>Dead end</b>'));
 const LOG = [{ t: 0.3, who: 'Coach', what: 'Skills, prompts and tools loaded' }];
 PASSES.forEach((p, i) => LOG.push({ t: p.t1, who: `${ROLE[p.from]} → ${ROLE[p.to]}`, what: `Handoff · context carried: ${i + 1}` }));
+BLOCKED.forEach(b => LOG.push({ t: b.t, who: `${ROLE[b.from]} → ${ROLE[b.to]}`, what: 'Dead end · lane blocked, learn from it' }));
 LOG.push({ t: SHOT.t1, who: ROLE[SHOOTER], what: 'Result delivered · task done', done: true });
+LOG.sort((a, b) => a.t - b.t);
 const logEl = document.getElementById('runlog');
 logEl.innerHTML = '<div class="rl-head"><span class="rl-dot"></span>Live agent run<em id="rlActive"></em></div><div class="rl-rows">' +
   LOG.map(l => `<div class="rl-row${l.done ? ' done' : ''}"><b>${l.who}</b><span>${l.what}</span></div>`).join('') +
@@ -655,15 +764,30 @@ function place(el, x, y, z, dx, dy, a) {
   if (ok) el.style.transform = `translate(${(_pv.x * .5 + .5) * W + dx}px,${(-_pv.y * .5 + .5) * H + dy}px) translate(-50%,-100%)`;
 }
 let lastPass = -2;
+const _cw = new THREE.Vector3(), _ctx = new THREE.Vector3();
 function updateLabels(t, S) {
   cam.updateMatrixWorld();
-  const base = smooth(0.35, 0.75, S) * (1 - smooth(SHOT.t1 - 0.2, SHOT.t1 + 0.5, t));
+  const base = smooth(0.7, 1.2, t) * (1 - smooth(SHOT.t1 - 0.2, SHOT.t1 + 0.5, t));
   const hold = holderOf(t);
+  const cs = coachScale(t), fly = smooth(0.8, 1.7, t);
   for (const id of IDS) {
     const [x, z] = posOf(id, t), el = roleTags[id];
-    el.classList.toggle('has', id === hold);
-    place(el, x, 7.6 + jumpOf(id, t), z, 0, -4, base);
+    el.classList.toggle('has', id === hold && t > 2.9);
+    _cw.set(lerp(COACH_AT[0], x, fly), lerp(7.5, 7.6 + jumpOf(id, t), fly), lerp(COACH_AT[1], z, fly));
+    place(el, _cw.x, _cw.y, _cw.z, 0, -4, base * smooth(0.7, 1.0, t) * (id === SHOOTER ? 1 : 1 - smooth(8.9, 9.4, t)));
   }
+  const cp = coachPos(t);
+  place(coachTag, cp[0], 8.6 * cs, cp[1], 0, t > 9 ? 40 : -4, cs > 0.4 ? clamp(cs) * smooth(0.5, 0.9, t) * (1 - smooth(10.9, 11.3, t) * 0) : 0);
+  // average of the chain of touches: where the "Context" ribbon sits
+  _ctx.set(0, 0, 0); for (const id of [9, 3, 5, 7, 4]) { const q = posOf(id, 6); _ctx.x += q[0] / 5; _ctx.z += q[1] / 5; }
+  place(ctxTag, _ctx.x, 0.3, _ctx.z, 0, 0, smooth(4.9, 5.3, t) * (1 - smooth(6.1, 6.5, t)));
+  BLOCKED.forEach((b, i) => {
+    const q = posOf(b.from, b.t), r = posOf(b.to, b.t);
+    place(deadTags[i], (q[0] + r[0]) / 2, 0.3, (q[1] + r[1]) / 2, i ? 54 : -58, -10, smooth(b.t - 0.1, b.t + 0.3, t) * (1 - smooth(8.4, 8.9, t)));
+  });
+  { const q = posOf(SHOOTER, 8.9); place(openTag, q[0], 8.6, q[1], 0, -26, smooth(8.7, 9.1, t) * (1 - smooth(9.9, 10.2, t))); }
+  place(doneTag, 0, 12.4, 0, -46, -8, smooth(10.35, 10.65, t) * (1 - smooth(10.9, 11.3, t)));
+  minis.forEach((m, i) => place(manyTags[i], m.cx, 0.5, m.cz - 2.2, 0, 0, smooth(11.2 + i * 0.12, 11.6 + i * 0.12, t)));
   // handoff callout rides with the ball during each pass
   let pi = -1;
   PASSES.forEach((p, i) => { if (t > p.t0 - 0.2 && t < p.t1 + 0.7) pi = i; });
@@ -673,17 +797,52 @@ function updateLabels(t, S) {
     const a = smooth(p.t0 - 0.2, p.t0 + 0.1, t) * (1 - smooth(p.t1 + 0.2, p.t1 + 0.7, t));
     place(handTag, ballV.x, ballV.y, ballV.z, 0, 78, a);
   } else handTag.style.opacity = 0;
-  const ga = smooth(1.3, 1.9, t) * (1 - smooth(2.9, 3.3, t));
-  place(goalTag, 0, 11.4, 0, 0, -6, ga);
+  const ga = smooth(1.7, 2.1, t) * (1 - smooth(3.0, 3.4, t));
+  place(goalTag, 0, 11.4, 0, -40, -6, ga);
   place(scopeTag, -14, 0, -25.4, 0, -4, ga);
   // live log
   const n = LOG.reduce((c, l) => t >= l.t ? c + 1 : c, 0);
   const act = t >= SHOT.t1 ? 'Task done' : ROLE[hold] || '';
-  if (n !== logN) { logRows.forEach((r, i) => r.classList.toggle('on', i < n && i >= n - 2)); logPips.forEach((p, i) => p.classList.toggle('on', i < n - 1)); logN = n; }
+  if (n !== logN) { logRows.forEach((r, i) => r.classList.toggle('on', i < n && i >= n - 2)); logN = n; }
+  const pd = PASSES.filter(p => t >= p.t1).length; logPips.forEach((p, i) => p.classList.toggle('on', i < pd));
   if (act !== logAct) { rlActive.textContent = act ? ' · ' + act : ''; logAct = act; }
   logEl.style.opacity = smooth(0.3, 0.7, S);
 }
 
+function coachScale(t) { return smooth(0.3, 0.9, t) * (1 - smooth(4.0, 4.6, t)) + 1.5 * smooth(10.4, 10.9, t); }
+function coachPos(t) { return t > 9 ? [MANY.cx, 0] : COACH_AT; }
+const lanePulse = (t, a, b, c, d) => smooth(a, b, t) * (1 - smooth(c, d, t));
+function updateStory(t) {
+  // coach + dotted lines to every player (step 1)
+  const cs = coachScale(t), cp = coachPos(t);
+  coach.root.visible = cs > 0.02; coach.root.scale.setScalar(Math.max(0.01, cs)); coach.root.position.set(cp[0], 0, cp[1]);
+  coach.root.rotation.y = t > 9 ? 0 : Math.PI / 2;
+  IDS.forEach((id, i) => { const [x, z] = posOf(id, t); setLane(coachLanes[i], cp[0], cp[1] - 1.5, x, z, t < 9 ? lanePulse(t, 0.7, 1.2, 2.5, 3.2) * 0.8 : 0); });
+  // goal glow (step 2) and again on the swish (step 7)
+  const gl = Math.max(lanePulse(t, 1.6, 2.1, 3.0, 3.5) * (0.65 + 0.35 * Math.sin(t * 9)), smooth(SHOT.t1 - 0.05, SHOT.t1 + 0.1, t) * (1 - smooth(10.8, 11.4, t)));
+  goalGlow.material.opacity = clamp(gl); goalGlow.scale.setScalar(7 + 5 * gl); goalFloor.material.opacity = clamp(gl) * 0.9;
+  // scope: the court lines light up (step 2)
+  scopeMat.opacity = lanePulse(t, 2.1, 2.6, 3.2, 3.9) * 0.95;
+  // passing lanes (step 3): dashed ahead of the ball, then the solid trail takes over
+  PASSES.forEach((p, i) => {
+    const a = posOf(p.from, p.t0), b = posOf(p.to, p.t1);
+    setLane(passLanes[i], a[0], a[1], b[0], b[1], lanePulse(t, p.t0 - 0.9, p.t0 - 0.35, p.t1 - 0.05, p.t1 + 0.35) * 0.85);
+  });
+  // blocked lanes (step 5), staying visible but faded afterwards (step 6)
+  BLOCKED.forEach((b, i) => {
+    const a = posOf(b.from, b.t), c = posOf(b.to, b.t), k = smooth(b.t - 0.15, b.t + 0.25, t) * (1 - 0.6 * smooth(8.0, 8.8, t)) * (1 - smooth(10.0, 10.5, t));
+    setLane(badLanes[i], a[0], a[1], c[0], c[1], k * 0.85);
+    const bar = badBars[i]; bar.position.set((a[0] + c[0]) / 2, 0.3, (a[1] + c[1]) / 2); bar.rotation.y = -Math.atan2(c[1] - a[1], c[0] - a[0]);
+    bar.material.opacity = k; bar.visible = k > 0.02;
+  });
+  // step 8: six courts, one coach
+  const mv = smooth(10.5, 11.0, t); manyGroup.visible = mv > 0.01; veil.material.opacity = mv * 0.9;
+  minis.forEach((m, i) => {
+    const k = smooth(10.6 + i * 0.1, 11.1 + i * 0.1, t); m.m.material.opacity = k;
+    const r = smooth(11.4 + i * 0.12, 11.8 + i * 0.12, t); m.mark.material.opacity = r; m.mark.scale.setScalar(m.good ? 0.6 + 0.4 * r : 1);
+    setLane(manyLanes[i], MANY.cx, 0, m.cx, m.cz, t > 10.5 ? smooth(10.9 + i * 0.08, 11.3 + i * 0.08, t) * 0.8 : 0);
+  });
+}
 function frame(now) {
   requestAnimationFrame(frame);
   const dt = Math.min(0.1, (now - lastNow) / 1000); lastNow = now;
@@ -697,7 +856,11 @@ function frame(now) {
   tDisp = forcedT != null ? tTarget : (reduce ? tTarget : damp(tDisp, tTarget, 7, dt));
   const t = clamp(tDisp, 0, T_END);
 
-  for (const id of IDS) posePlayer(players[id], t);
+  for (const id of ALL) posePlayer(players[id], t);
+  DEF.forEach(id => { players[id].root.visible = t > 5.7 && t < 10.7; });
+  IDS.forEach(id => { players[id].root.visible = t < 10.9; });
+  ball.visible = t < 10.9; hoop.visible = t < 10.9; goalFloor.visible = t < 10.9;
+  updateStory(t);
   ballPos(t, ballV); ball.position.copy(ballV);
   const speed = Math.hypot(...velOf(holderOf(t) > 0 ? holderOf(t) : 9, t));
   ball.rotation.x = t * 5.2; ball.rotation.z = t * 3.1;
@@ -707,6 +870,8 @@ function frame(now) {
     r.scale.setScalar(1 + 0.08 * Math.sin(now / 260) + (1 - w) * 0.5);
   }
   updateTrails(t);
+  if (t >= 10.9) trails.forEach(m => { m.visible = false; });
+  if (t >= 10.9) IDS.forEach(id => { rings[id].visible = false; });
   // net ripple when the ball passes through, then damped wobble
   const nt = t - SHOT.t1, bump = nt < -0.1 ? 0 : (nt < 0.2 ? smooth(-0.1, 0.12, nt) : Math.exp(-(nt - 0.2) * 5) * Math.cos((nt - 0.2) * 22) * 0.9 + 0.05 * 0);
   net.scale.set(1 + 0.18 * bump, 1 + 0.35 * bump, 1 + 0.18 * bump);
