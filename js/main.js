@@ -602,18 +602,18 @@ function blockTex(i) {
   const rr = (x, y, w, h, r) => { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); };
   const ok = ARCH.scored[i], col = ok ? '#2dd4bf' : '#ff4d55';
   rr(4, 4, W - 8, H - 8, 26); g.fillStyle = '#0f2c47'; g.fill(); g.lineWidth = 4; g.strokeStyle = ok ? 'rgba(45,212,191,.8)' : 'rgba(255,77,85,.75)'; g.stroke();
-  g.fillStyle = '#e8eef2'; g.font = '700 38px "Helvetica Neue",Arial,sans-serif'; g.textBaseline = 'alphabetic'; g.fillText('Agent team ' + (i + 1), 34, 66);
-  g.fillStyle = '#8fa6b8'; g.font = '500 26px "Helvetica Neue",Arial,sans-serif'; g.fillText('a different play', 34, 102);
+  g.fillStyle = '#e8eef2'; g.font = '700 38px "DM Sans",Arial,sans-serif'; g.textBaseline = 'alphabetic'; g.fillText('Agent team ' + (i + 1), 34, 66);
+  g.fillStyle = '#8fa6b8'; g.font = '500 26px "DM Sans",Arial,sans-serif'; g.fillText('a different play', 34, 102);
   const roles = ['Plan', 'Drive', 'Pass', 'Find gaps', 'Shoot'], x0 = 56, dx = 112;
   g.strokeStyle = '#4a6a85'; g.lineWidth = 4; g.beginPath(); g.moveTo(x0, 176); g.lineTo(x0 + dx * 4, 176); g.stroke();
   roles.forEach((r, k) => {
     const last = k === 4, dead = !ok && k === 3;
     g.fillStyle = dead ? '#ff4d55' : last && ok ? '#2dd4bf' : '#e8eef2'; g.beginPath(); g.arc(x0 + dx * k, 176, 14, 0, 7); g.fill();
-    g.fillStyle = '#9db3c4'; g.font = '500 22px "Helvetica Neue",Arial,sans-serif'; g.textAlign = 'center'; g.fillText(r, x0 + dx * k, 222); g.textAlign = 'left';
+    g.fillStyle = '#9db3c4'; g.font = '500 22px "DM Sans",Arial,sans-serif'; g.textAlign = 'center'; g.fillText(r, x0 + dx * k, 222); g.textAlign = 'left';
   });
   rr(34, 252, 200, 54, 27); g.fillStyle = ok ? 'rgba(45,212,191,.18)' : 'rgba(255,77,85,.18)'; g.fill(); g.strokeStyle = col; g.lineWidth = 3; g.stroke();
-  g.fillStyle = col; g.font = '700 28px "Helvetica Neue",Arial,sans-serif'; g.fillText(ok ? 'Scored' : 'Dead end', 62, 290);
-  g.fillStyle = '#8fa6b8'; g.font = '500 24px "Helvetica Neue",Arial,sans-serif'; g.fillText(ok ? 'points to the next question' : 'learn, try another path', 252, 288);
+  g.fillStyle = col; g.font = '700 28px "DM Sans",Arial,sans-serif'; g.fillText(ok ? 'Scored' : 'Dead end', 62, 290);
+  g.fillStyle = '#8fa6b8'; g.font = '500 24px "DM Sans",Arial,sans-serif'; g.fillText(ok ? 'points to the next question' : 'learn, try another path', 252, 288);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
 }
 const manyGroup = new THREE.Group(); scene.add(manyGroup);
@@ -623,6 +623,7 @@ const blocks = Array.from({ length: 6 }, (_, i) => {
   m.rotation.x = -Math.PI / 2; m.position.set(cx, 0.3, cz); m.renderOrder = 4; manyGroup.add(m);
   return { m, cx, cz, col, row };
 });
+Promise.all(['500 20px','600 20px','700 20px'].map(f => document.fonts.load(f + ' "DM Sans"'))).then(() => blocks.forEach((b, i) => { b.m.material.map = blockTex(i); b.m.material.needsUpdate = true; })).catch(() => {});
 const archLines = Array.from({ length: 7 }, () => makeLane(0xcfe0ec, 0.3, false, 0.35));
 const archDots = [-8, 2.5, 13].map(z => { const d = new THREE.Mesh(new THREE.CircleGeometry(0.7, 24), new THREE.MeshBasicMaterial({ color: 0xe0642a, transparent: true, opacity: 0, toneMapped: false })); d.rotation.x = -Math.PI / 2; d.position.set(ARCH.cx, 0.42, z); d.renderOrder = 6; scene.add(d); return d; });
 const userBall = new THREE.Mesh(new THREE.SphereGeometry(BALL_R * 1.6, 24, 18), ball.material); userBall.visible = false; scene.add(userBall);

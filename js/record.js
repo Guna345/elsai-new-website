@@ -27,7 +27,7 @@ function drawText(root, k, dx = 0) {
 }
 function drawBoxes(k) {
   const sr = stage.getBoundingClientRect();
-  document.querySelectorAll('.tag, .runlog, .cta, .rl-ctx i').forEach(el => {
+  document.querySelectorAll('.tag, .runlog, .cta, .rl-ctx i, .logo').forEach(el => {
     const op = effOpacity(el); if (op < 0.02) return;
     const b = el.getBoundingClientRect(); if (!b.width || !b.height) return;
     const cs = getComputedStyle(el), rad = Math.min(parseFloat(cs.borderTopLeftRadius) || 0, b.height / 2) * k;
@@ -54,7 +54,7 @@ function composite() {
   drawText(document.querySelector('.labels'), k);
   drawText(document.querySelector('.runlog'), k);
   drawText(document.querySelector('.legend'), k);
-  drawText(document.querySelector('.logo'), k);
+  { const im = document.querySelector('.logo img'), b = im.getBoundingClientRect(), sr = stage.getBoundingClientRect(); g.drawImage(im, (b.left - sr.left) * k, (b.top - sr.top) * k, b.width * k, b.height * k); }
 }
 
 const mime = ['video/mp4;codecs=avc1.640028', 'video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm'].find(m => MediaRecorder.isTypeSupported(m));
