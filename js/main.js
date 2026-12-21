@@ -260,20 +260,20 @@ try {
 }
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 renderer.outputColorSpace = THREE.SRGBColorSpace;
-renderer.toneMapping = THREE.NeutralToneMapping;
-renderer.toneMappingExposure = 1.0;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.05;
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-renderer.setClearColor(0xfaf9f5);
+renderer.setClearColor(0x0a1e30);
 
 const scene = new THREE.Scene();
-scene.fog = new THREE.Fog(0xfaf9f5, 75, 190);
+scene.fog = new THREE.Fog(0x0a1e30, 70, 170);
 const cam = new THREE.PerspectiveCamera(32, 1, 0.5, 400);
 cam.up.set(0, 0, -1);                       // screen-up = -z => hoop on the right, bottom of image = +z
 
 /* lights: low warm sun for long diagonal shadows + cool fill */
-scene.add(new THREE.HemisphereLight(0xffffff, 0xe4e2da, 1.75));
-const sun = new THREE.DirectionalLight(0xffffff, 1.7);
+scene.add(new THREE.HemisphereLight(0x9cc0e0, 0x16324d, 1.35));
+const sun = new THREE.DirectionalLight(0xffe3c8, 3.6);
 sun.position.set(34, 30, -26);
 sun.target.position.set(-18, 0, 4);
 sun.castShadow = true;
@@ -290,38 +290,28 @@ function makeCourtTexture() {
   const g = c.getContext('2d');
   const cx = x => (x - X0) * PX, cz = z => (z - Z0) * PX;
   // base: navy with a worn, mottled feel
-  g.fillStyle = '#f5f4ef'; g.fillRect(0, 0, W, H);
+  g.fillStyle = '#1c4670'; g.fillRect(0, 0, W, H);
   const grd = g.createRadialGradient(cx(-18), cz(0), 80, cx(-18), cz(0), W * .55);
-  grd.addColorStop(0, 'rgba(255,255,255,.7)'); grd.addColorStop(1, 'rgba(140,138,128,.14)');
+  grd.addColorStop(0, 'rgba(70,130,190,.35)'); grd.addColorStop(1, 'rgba(5,15,26,.5)');
   g.fillStyle = grd; g.fillRect(0, 0, W, H);
   // out-of-bounds apron (darker), orange strip behind baseline like the reference image
-  g.fillStyle = 'rgba(20,20,19,.03)';
+  g.fillStyle = 'rgba(5,14,24,.45)';
   g.fillRect(0, 0, W, cz(-25)); g.fillRect(0, cz(25), W, H - cz(25)); g.fillRect(0, 0, cx(-47.5), H);
-  g.fillStyle = '#e8e6de'; g.fillRect(cx(5.25), 0, W - cx(5.25), H);
+  g.fillStyle = '#b9501f'; g.fillRect(cx(5.25), 0, W - cx(5.25), H);
+  g.fillStyle = 'rgba(0,0,0,.18)'; g.fillRect(cx(5.25), 0, W - cx(5.25), H);
   // paint (the key)
-  g.fillStyle = '#e9e7df'; g.fillRect(cx(-13.75), cz(-8), cx(5.25) - cx(-13.75), 16 * PX);
+  g.fillStyle = '#c2551f'; g.fillRect(cx(-13.75), cz(-8), cx(5.25) - cx(-13.75), 16 * PX);
   // grain / wear
   const img = g.getImageData(0, 0, W, H), d = img.data;
-  for (let i = 0; i < d.length; i += 4) { const n = (Math.random() - .5) * 7; d[i] += n; d[i + 1] += n; d[i + 2] += n; }
+  for (let i = 0; i < d.length; i += 4) { const n = (Math.random() - .5) * 16; d[i] += n; d[i + 1] += n; d[i + 2] += n; }
   g.putImageData(img, 0, 0);
   for (let i = 0; i < 260; i++) {                      // faint scuffs
-    g.strokeStyle = `rgba(20,20,19,${Math.random() * .03})`; g.lineWidth = 1 + Math.random() * 2;
+    g.strokeStyle = `rgba(255,255,255,${Math.random() * .035})`; g.lineWidth = 1 + Math.random() * 2;
     g.beginPath(); const x = Math.random() * W, y = Math.random() * H;
     g.moveTo(x, y); g.lineTo(x + (Math.random() - .5) * 220, y + (Math.random() - .5) * 220); g.stroke();
   }
-  // contour lines (the topographic feel of the reference)
-  g.lineWidth = 1.2; g.strokeStyle = 'rgba(20,20,19,.06)';
-  for (let r = 4; r < 90; r += 3.2) {
-    g.beginPath();
-    for (let a = 0; a <= 6.2832 + .05; a += .05) {
-      const rr = (r + 1.4 * Math.sin(a * 3 + r * .35) + .9 * Math.sin(a * 5 - r * .2)) * PX;
-      const x = cx(0) + Math.cos(a) * rr * 1.25, y = cz(0) + Math.sin(a) * rr;
-      a === 0 ? g.moveTo(x, y) : g.lineTo(x, y);
-    }
-    g.stroke();
-  }
   // lines
-  g.strokeStyle = 'rgba(20,20,19,.5)'; g.lineWidth = 0.14 * PX; g.lineCap = 'butt'; g.lineJoin = 'miter';
+  g.strokeStyle = 'rgba(214,224,231,.82)'; g.lineWidth = 0.17 * PX; g.lineCap = 'butt'; g.lineJoin = 'miter';
   const rect = (x0, z0, x1, z1) => g.strokeRect(cx(x0), cz(z0), (x1 - x0) * PX, (z1 - z0) * PX);
   const arc = (x, z, r, a0, a1, ccw = false) => { g.beginPath(); g.arc(cx(x), cz(z), r * PX, a0, a1, ccw); g.stroke(); };
   rect(-41.75, -25, 5.25, 25);                          // court boundary (half court + centre line)
@@ -352,7 +342,7 @@ court.rotation.x = -Math.PI / 2;
 court.position.set((X0 + X1) / 2, 0, (Z0 + Z1) / 2);
 court.receiveShadow = true;
 scene.add(court);
-const ground = new THREE.Mesh(new THREE.PlaneGeometry(600, 600), new THREE.MeshStandardMaterial({ color: 0xfaf9f5, roughness: 1 }));
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(600, 600), new THREE.MeshStandardMaterial({ color: 0x0b2033, roughness: 1 }));
 ground.rotation.x = -Math.PI / 2; ground.position.y = -0.02; ground.receiveShadow = true; scene.add(ground);
 
 /* drifting diagonal light/shadow bands (the "tree shadows" in the reference image) */
@@ -361,7 +351,7 @@ function makeBandTexture() {
   const g = c.getContext('2d'); g.filter = 'blur(26px)';
   const bands = [[40, 70, .34], [170, 28, .2], [260, 120, .38], [430, 40, .22], [520, 90, .3], [690, 55, .26], [790, 140, .36], [960, 36, .2]];
   for (let k = -1; k <= 1; k++) for (const [u, w, a] of bands) {
-    g.fillStyle = `rgba(90,88,80,${a * 0.34})`;
+    g.fillStyle = `rgba(2,8,16,${a})`;
     const o = u + k * S;
     g.beginPath(); g.moveTo(o, -S); g.lineTo(o + w, -S); g.lineTo(o + w - 2 * S, S); g.lineTo(o - 2 * S, S); g.closePath(); g.fill();
     g.beginPath(); g.moveTo(o, 0); g.lineTo(o + w, 0); g.lineTo(o + w - S, S); g.lineTo(o - S, S); g.closePath(); g.fill();
@@ -376,13 +366,13 @@ bands.rotation.x = -Math.PI / 2; bands.position.set(-22, 0.04, 0); bands.renderO
 /* ---------------- hoop ---------------- */
 const hoop = new THREE.Group(); scene.add(hoop);
 const metal = new THREE.MeshStandardMaterial({ color: 0x14181d, roughness: .55, metalness: .6 });
-const rimMat = new THREE.MeshStandardMaterial({ color: 0xd97757, emissive: 0x4a2010, roughness: .4, metalness: .3 });
+const rimMat = new THREE.MeshStandardMaterial({ color: 0xe0642a, emissive: 0x7a2a08, roughness: .4, metalness: .3 });
 const board = new THREE.Mesh(new THREE.BoxGeometry(.14, 3.5, 6),
-  new THREE.MeshPhysicalMaterial({ color: 0x9c9a90, transparent: true, opacity: .2, roughness: .05, metalness: 0, clearcoat: 1 }));
+  new THREE.MeshPhysicalMaterial({ color: 0xcfe6f5, transparent: true, opacity: .22, roughness: .05, metalness: 0, clearcoat: 1 }));
 board.position.set(1.32, 10.8, 0); board.castShadow = true; hoop.add(board);
-const boardFrame = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(.16, 3.5, 6)), new THREE.LineBasicMaterial({ color: 0x87867f }));
+const boardFrame = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(.16, 3.5, 6)), new THREE.LineBasicMaterial({ color: 0xe9f1f6 }));
 boardFrame.position.copy(board.position); hoop.add(boardFrame);
-const shootSq = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(.17, 1.4, 2)), new THREE.LineBasicMaterial({ color: 0xd97757 }));
+const shootSq = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(.17, 1.4, 2)), new THREE.LineBasicMaterial({ color: 0xe0642a }));
 shootSq.position.set(1.28, 10.3, 0); hoop.add(shootSq);
 const rim = new THREE.Mesh(new THREE.TorusGeometry(.75, .055, 12, 48), rimMat);
 rim.rotation.x = Math.PI / 2; rim.position.set(0, 10, 0); rim.castShadow = true; hoop.add(rim);
@@ -406,24 +396,24 @@ const net = new THREE.Group(); net.position.set(0, 10, 0); hoop.add(net);
     }
   }
   const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
-  net.add(new THREE.LineSegments(geo, new THREE.LineBasicMaterial({ color: 0x5e5d59, transparent: true, opacity: .9 })));
+  net.add(new THREE.LineSegments(geo, new THREE.LineBasicMaterial({ color: 0xf1f5f8, transparent: true, opacity: .9 })));
 }
 
 /* ---------------- players (stylised low-poly) ---------------- */
 function numberTexture(n) {
   const c = document.createElement('canvas'); c.width = c.height = 128;
-  const g = c.getContext('2d'); g.fillStyle = '#141413'; g.font = '800 104px "Helvetica Neue",Arial,sans-serif';
+  const g = c.getContext('2d'); g.fillStyle = '#f3f6f8'; g.font = '800 104px "Helvetica Neue",Arial,sans-serif';
   g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(String(n), 64, 70);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
 }
 const M = {
-  jersey: new THREE.MeshStandardMaterial({ color: 0xb4b2a8, roughness: .7 }),
-  trim: new THREE.MeshStandardMaterial({ color: 0xd1cfc5, roughness: .6 }),
-  shorts: new THREE.MeshStandardMaterial({ color: 0x87867f, roughness: .8 }),
-  shoe: new THREE.MeshStandardMaterial({ color: 0xfaf9f5, roughness: .45 }),
-  hair: new THREE.MeshStandardMaterial({ color: 0x5e5d59, roughness: .9 }),
+  jersey: new THREE.MeshStandardMaterial({ color: 0x46515c, roughness: .7 }),
+  trim: new THREE.MeshStandardMaterial({ color: 0x9aa7b1, roughness: .6 }),
+  shorts: new THREE.MeshStandardMaterial({ color: 0x15191d, roughness: .8 }),
+  shoe: new THREE.MeshStandardMaterial({ color: 0xf1f4f6, roughness: .45 }),
+  hair: new THREE.MeshStandardMaterial({ color: 0x120e0c, roughness: .9 }),
 };
-const SKIN = { 9: 0xdad8ce, 3: 0xc3c1b7, 5: 0xe4e2d9, 7: 0xcdcbc1, 4: 0xd6d4ca, 11: 0xe0ded5 };
+const SKIN = { 9: 0xa8683f, 3: 0x7a4a2c, 5: 0xb97c52, 7: 0x8d5836, 4: 0x9a6038, 11: 0xb37649 };
 const BASIS = (() => { // plane basis on the upper back: x->+z (shoulder line), y->forward/up, z->normal (back/up)
   const n = new THREE.Vector3(-0.55, 0.85, 0).normalize(), x = new THREE.Vector3(0, 0, 1), y = new THREE.Vector3().crossVectors(n, x);
   return new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, y, n));
@@ -499,9 +489,9 @@ function posePlayer(P, t) {
 /* ---------------- ball ---------------- */
 function ballTexture() {
   const c = document.createElement('canvas'); c.width = 512; c.height = 256;
-  const g = c.getContext('2d'); g.fillStyle = '#d97757'; g.fillRect(0, 0, 512, 256);
+  const g = c.getContext('2d'); g.fillStyle = '#d9611f'; g.fillRect(0, 0, 512, 256);
   for (let i = 0; i < 4000; i++) { g.fillStyle = `rgba(0,0,0,${Math.random() * .08})`; g.fillRect(Math.random() * 512, Math.random() * 256, 2, 2); }
-  g.strokeStyle = '#141413'; g.lineWidth = 5;
+  g.strokeStyle = '#1a0d06'; g.lineWidth = 5;
   g.beginPath(); g.moveTo(0, 128); g.lineTo(512, 128); g.stroke();
   for (const x of [0, 256, 512]) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, 256); g.stroke(); }
   for (const x of [128, 384]) { g.beginPath(); g.ellipse(x, 128, 70, 128, 0, 0, Math.PI * 2); g.stroke(); }
@@ -511,7 +501,7 @@ const ball = new THREE.Mesh(new THREE.SphereGeometry(BALL_R, 32, 24), new THREE.
 ball.castShadow = true; scene.add(ball);
 
 /* ---------------- ball-carrier rings (one per player) ---------------- */
-const ringMat = () => new THREE.MeshBasicMaterial({ color: 0xd97757, transparent: true, depthWrite: false, toneMapped: false });
+const ringMat = () => new THREE.MeshBasicMaterial({ color: 0xe0642a, transparent: true, depthWrite: false, toneMapped: false });
 const rings = {};
 for (const id of IDS) {
   const m = new THREE.Mesh(new THREE.RingGeometry(1.55, 1.75, 64), ringMat());
@@ -527,7 +517,7 @@ function buildTrail(t0, t1, floor, radius) {
     pts.push(new THREE.Vector3(tmp.x, floor ? 0.09 : tmp.y, tmp.z));
   }
   const SEG = 64, geo = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), SEG, radius, 6, false);
-  const mat = new THREE.MeshBasicMaterial({ color: 0xd97757, transparent: true, toneMapped: false, depthWrite: false });
+  const mat = new THREE.MeshBasicMaterial({ color: 0xe0642a, transparent: true, toneMapped: false, depthWrite: false });
   const mesh = new THREE.Mesh(geo, mat); mesh.renderOrder = 4; mesh.frustumCulled = false;
   mesh.userData = { SEG, t0, t1 }; scene.add(mesh); return mesh;
 }

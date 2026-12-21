@@ -20,5 +20,6 @@ Rebuild the single file after changes (needs `npm i esbuild`):
 `preview/lsi-hero-preview.mp4` is a rendered walkthrough.
 
 ## Themes / branches
-- `main`: Anthropic-style theme: near-white `#faf9f5` ground, soft grey court and figures, charcoal serif type, one orange accent, centred opening title.
-- `v1-navy-court`: the earlier navy and burnt-orange version of the same story.
+- `main`: navy floor + burnt-orange paint palette (from the brand reference image), centred serif opening, role tags, handoff callouts and live agent log. `preview/lsi-hero-preview.mp4` is recorded from this version.
+- `updated`: the same layout in a near-white / grey Anthropic-style palette.
+- `v1-navy-court`: the earlier left-aligned navy layout.
