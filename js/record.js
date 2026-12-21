@@ -42,7 +42,7 @@ function composite() {
   const k = W / stage.clientWidth;
   g.drawImage(lsi.canvas, 0, 0, W, H);
   let gr = g.createLinearGradient(0, 0, W, 0);
-  gr.addColorStop(0, 'rgba(8,22,36,.94)'); gr.addColorStop(.24, 'rgba(8,22,36,.78)'); gr.addColorStop(.46, 'rgba(8,22,36,.25)'); gr.addColorStop(.62, 'rgba(8,22,36,0)');
+  gr.addColorStop(0, '#0a1e30'); gr.addColorStop(.41, '#0a1e30'); gr.addColorStop(.44, 'rgba(10,30,48,.7)'); gr.addColorStop(.47, 'rgba(10,30,48,.25)'); gr.addColorStop(.51, 'rgba(10,30,48,0)');
   g.fillStyle = gr; g.fillRect(0, 0, W, H);
   gr = g.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, 'rgba(10,30,48,.8)'); gr.addColorStop(.16, 'rgba(10,30,48,0)'); gr.addColorStop(.8, 'rgba(10,30,48,0)'); gr.addColorStop(1, 'rgba(10,30,48,.9)');
   g.fillStyle = gr; g.fillRect(0, 0, W, H);

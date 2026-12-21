@@ -223,8 +223,8 @@ const CAM = [
   [9.0,  -22, 50, 24,   -12, 2, 6],
   [9.5,  -26, 27, 24,   -6,  5, 3.5],
   [10.4, -10, 16, 14,    0,  9, 0],
-  [11.3, -18, 122, 6,   -18, 0, 0.5],
-  [12,   -18, 118, 6,   -18, 0, 0.5],
+  [11.3, -20, 92, 2,   -20, 0, -3],
+  [12,   -20, 88, 2,   -20, 0, -3],
 ];
 
 /* ---- scroll <-> story-time map (like the reference's storyAt/scrollAt) ---- */
@@ -537,14 +537,14 @@ function buildTrail(t0, t1, floor, radius) {
   const mesh = new THREE.Mesh(geo, mat); mesh.renderOrder = 4; mesh.frustumCulled = false;
   mesh.userData = { SEG, t0, t1 }; scene.add(mesh); return mesh;
 }
-const trails = PASSES.map(p => buildTrail(p.t0, p.t1, true, 0.12));
+const trails = PASSES.map(p => buildTrail(p.t0, p.t1, true, 0.16));
 trails.push(buildTrail(SHOT.t0, SHOT.t1, false, 0.1));
 function updateTrails(t) {
   trails.forEach(m => {
     const { SEG, t0, t1 } = m.userData, f = clamp((t - t0) / (t1 - t0));
     m.geometry.setDrawRange(0, Math.floor(f * SEG) * 6 * 6);
     m.visible = f > 0;
-    m.material.opacity = lerp(1, 0.78, smooth(t1, t1 + 1.0, t));
+    m.material.opacity = 1 - smooth(t1 + 0.25, t1 + 1.1, t);
   });
 }
 
@@ -577,7 +577,6 @@ const badBars = BLOCKED.map(() => {
   const m = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.35, 5), new THREE.MeshBasicMaterial({ color: 0xff4d55, transparent: true, opacity: 0, toneMapped: false }));
   m.renderOrder = 6; m.visible = false; scene.add(m); return m;
 });
-const manyLanes = Array.from({ length: 6 }, () => makeLane(0xcfe0ec, 0.45, true, 0.5));
 
 // court boundary ("scope") strips
 const scopeMat = new THREE.MeshBasicMaterial({ color: 0xff8a4d, transparent: true, opacity: 0, depthWrite: false, toneMapped: false });
@@ -596,38 +595,37 @@ goalGlow.position.set(0, 10, 0); goalGlow.renderOrder = 7; scene.add(goalGlow);
 const goalFloor = new THREE.Mesh(new THREE.RingGeometry(3.6, 4.2, 64), new THREE.MeshBasicMaterial({ color: 0xff8a4d, transparent: true, opacity: 0, depthWrite: false, toneMapped: false }));
 goalFloor.rotation.x = -Math.PI / 2; goalFloor.position.set(0, 0.12, 0); goalFloor.renderOrder = 5; scene.add(goalFloor);
 
-// step 8: six small courts
-const MANY = { cx: -20, dx: 21, dz: 14.5, w: 18.5, h: 12.5, scored: [true, false, false, true, true, false] };
-function miniCourtTex(i) {
-  const W = 440, H = 290, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d');
-  g.fillStyle = '#10304d'; g.fillRect(0, 0, W, H);
-  g.fillStyle = 'rgba(194,85,31,.55)'; g.fillRect(W - 150, H / 2 - 52, 150, 104);
-  g.strokeStyle = 'rgba(214,224,231,.8)'; g.lineWidth = 3; g.strokeRect(5, 5, W - 10, H - 10);
-  g.strokeRect(W - 150, H / 2 - 52, 150, 104);
-  g.beginPath(); g.arc(W - 8, H / 2, 130, Math.PI / 2, Math.PI * 1.5); g.stroke();
-  g.fillStyle = '#e0642a'; g.beginPath(); g.arc(W - 20, H / 2, 7, 0, 7); g.fill();
-  // a different play in each court: dashed path from the left, five touches
-  const sc = MANY.scored[i], r = k => ((Math.sin(i * 12.9 + k * 78.2) * 43758.5) % 1 + 1) % 1;
-  const pts = [[50, 60 + r(1) * 170]]; for (let k = 1; k < 5; k++) pts.push([50 + k * 62 + r(k + 2) * 30, 40 + r(k + 5) * 210]);
-  pts.push(sc ? [W - 24, H / 2] : [pts[4][0] + 22, pts[4][1]]);
-  g.setLineDash([9, 8]); g.strokeStyle = sc ? '#2dd4bf' : '#ff4d55'; g.lineWidth = 3.5; g.beginPath(); pts.forEach((q, k) => k ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1])); g.stroke(); g.setLineDash([]);
-  g.fillStyle = '#e8eef2'; pts.slice(0, 5).forEach(q => { g.beginPath(); g.arc(q[0], q[1], 7, 0, 7); g.fill(); });
-  if (!sc) { const q = pts[5]; g.strokeStyle = '#ff4d55'; g.lineWidth = 7; g.beginPath(); g.moveTo(q[0], q[1] - 26); g.lineTo(q[0], q[1] + 26); g.stroke(); }
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
+// step 8: the architecture — one person with a ball, one line down to six agent teams
+const ARCH = { cx: -20, userZ: -19, cols: [-30, -10], rows: [-8, 2.5, 13], w: 14, h: 8.4, scored: [true, false, true, false, true, false] };
+function blockTex(i) {
+  const W = 560, H = 336, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d');
+  const rr = (x, y, w, h, r) => { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); };
+  const ok = ARCH.scored[i], col = ok ? '#2dd4bf' : '#ff4d55';
+  rr(4, 4, W - 8, H - 8, 26); g.fillStyle = '#0f2c47'; g.fill(); g.lineWidth = 4; g.strokeStyle = ok ? 'rgba(45,212,191,.8)' : 'rgba(255,77,85,.75)'; g.stroke();
+  g.fillStyle = '#e8eef2'; g.font = '700 38px "Helvetica Neue",Arial,sans-serif'; g.textBaseline = 'alphabetic'; g.fillText('Agent team ' + (i + 1), 34, 66);
+  g.fillStyle = '#8fa6b8'; g.font = '500 26px "Helvetica Neue",Arial,sans-serif'; g.fillText('a different play', 34, 102);
+  const roles = ['Plan', 'Drive', 'Pass', 'Find gaps', 'Shoot'], x0 = 56, dx = 112;
+  g.strokeStyle = '#4a6a85'; g.lineWidth = 4; g.beginPath(); g.moveTo(x0, 176); g.lineTo(x0 + dx * 4, 176); g.stroke();
+  roles.forEach((r, k) => {
+    const last = k === 4, dead = !ok && k === 3;
+    g.fillStyle = dead ? '#ff4d55' : last && ok ? '#2dd4bf' : '#e8eef2'; g.beginPath(); g.arc(x0 + dx * k, 176, 14, 0, 7); g.fill();
+    g.fillStyle = '#9db3c4'; g.font = '500 22px "Helvetica Neue",Arial,sans-serif'; g.textAlign = 'center'; g.fillText(r, x0 + dx * k, 222); g.textAlign = 'left';
+  });
+  rr(34, 252, 200, 54, 27); g.fillStyle = ok ? 'rgba(45,212,191,.18)' : 'rgba(255,77,85,.18)'; g.fill(); g.strokeStyle = col; g.lineWidth = 3; g.stroke();
+  g.fillStyle = col; g.font = '700 28px "Helvetica Neue",Arial,sans-serif'; g.fillText(ok ? 'Scored' : 'Dead end', 62, 290);
+  g.fillStyle = '#8fa6b8'; g.font = '500 24px "Helvetica Neue",Arial,sans-serif'; g.fillText(ok ? 'points to the next question' : 'learn, try another path', 252, 288);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
 }
 const manyGroup = new THREE.Group(); scene.add(manyGroup);
-const minis = Array.from({ length: 6 }, (_, i) => {
-  const col = i % 3, row = (i / 3) | 0, cx = MANY.cx + (col - 1) * MANY.dx, cz = (row - 0.5) * MANY.dz;
-  const m = new THREE.Mesh(new THREE.PlaneGeometry(MANY.w, MANY.h), new THREE.MeshBasicMaterial({ map: miniCourtTex(i), transparent: true, opacity: 0, toneMapped: false }));
-  m.rotation.x = -Math.PI / 2; m.position.set(cx, 0.25, cz); m.renderOrder = 4; manyGroup.add(m);
-  const good = MANY.scored[i], hx = cx + MANY.w / 2 - 1.1;
-  const mark = good
-    ? new THREE.Mesh(new THREE.RingGeometry(1.5, 2.1, 40), new THREE.MeshBasicMaterial({ color: 0x2dd4bf, transparent: true, opacity: 0, toneMapped: false }))
-    : new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.3, 3.6), new THREE.MeshBasicMaterial({ color: 0xff4d55, transparent: true, opacity: 0, toneMapped: false }));
-  if (good) mark.rotation.x = -Math.PI / 2;
-  mark.position.set(good ? hx - 1.2 : cx + 1.5, 0.35, good ? cz : cz); mark.renderOrder = 6; manyGroup.add(mark);
-  return { m, mark, cx, cz, good };
+const blocks = Array.from({ length: 6 }, (_, i) => {
+  const col = i % 2, row = (i / 2) | 0, cx = ARCH.cols[col], cz = ARCH.rows[row];
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(ARCH.w, ARCH.h), new THREE.MeshBasicMaterial({ map: blockTex(i), transparent: true, opacity: 0, toneMapped: false }));
+  m.rotation.x = -Math.PI / 2; m.position.set(cx, 0.3, cz); m.renderOrder = 4; manyGroup.add(m);
+  return { m, cx, cz, col, row };
 });
+const archLines = Array.from({ length: 7 }, () => makeLane(0xcfe0ec, 0.3, false, 0.35));
+const archDots = [-8, 2.5, 13].map(z => { const d = new THREE.Mesh(new THREE.CircleGeometry(0.7, 24), new THREE.MeshBasicMaterial({ color: 0xe0642a, transparent: true, opacity: 0, toneMapped: false })); d.rotation.x = -Math.PI / 2; d.position.set(ARCH.cx, 0.42, z); d.renderOrder = 6; scene.add(d); return d; });
+const userBall = new THREE.Mesh(new THREE.SphereGeometry(BALL_R * 1.6, 24, 18), ball.material); userBall.visible = false; scene.add(userBall);
 const veil = new THREE.Mesh(new THREE.PlaneGeometry(400, 400), new THREE.MeshBasicMaterial({ color: 0x0a1e30, transparent: true, opacity: 0, depthWrite: false, toneMapped: false }));
 veil.rotation.x = -Math.PI / 2; veil.position.set(-22, 0.2, 0); veil.renderOrder = 3; manyGroup.add(veil);
 manyGroup.visible = false;
@@ -743,7 +741,7 @@ const ctxTag = mkTag('note', '<b>Context</b> every touch, kept');
 const deadTags = BLOCKED.map(() => mkTag('bad', '<b>Dead end</b>'));
 const openTag = mkTag('note', '<b>Open look</b> another path works');
 const doneTag = mkTag('note', '<b>Task done</b> the result is delivered');
-const manyTags = minis.map(m => mkTag(m.good ? 'good' : 'bad', m.good ? '<b>Scored</b>' : '<b>Dead end</b>'));
+let coachMode = 0;
 const LOG = [{ t: 0.3, who: 'Coach', what: 'Skills, prompts and tools loaded' }];
 PASSES.forEach((p, i) => LOG.push({ t: p.t1, who: `${ROLE[p.from]} → ${ROLE[p.to]}`, what: `Handoff · context carried: ${i + 1}` }));
 BLOCKED.forEach(b => LOG.push({ t: b.t, who: `${ROLE[b.from]} → ${ROLE[b.to]}`, what: 'Dead end · lane blocked, learn from it' }));
@@ -777,7 +775,7 @@ function updateLabels(t, S) {
     place(el, _cw.x, _cw.y, _cw.z, 0, -4, base * smooth(0.7, 1.0, t) * (id === SHOOTER ? 1 : 1 - smooth(8.9, 9.4, t)));
   }
   const cp = coachPos(t);
-  place(coachTag, cp[0], 8.6 * cs, cp[1], 0, t > 9 ? 40 : -4, cs > 0.4 ? clamp(cs) * smooth(0.5, 0.9, t) * (1 - smooth(10.9, 11.3, t) * 0) : 0);
+  place(coachTag, cp[0], 8.6 * cs, cp[1], 0, -4, cs > 0.4 ? clamp(cs) * smooth(0.5, 0.9, t) * (1 - smooth(10.9, 11.3, t) * 0) : 0);
   // average of the chain of touches: where the "Context" ribbon sits
   _ctx.set(0, 0, 0); for (const id of [9, 3, 5, 7, 4]) { const q = posOf(id, 6); _ctx.x += q[0] / 5; _ctx.z += q[1] / 5; }
   place(ctxTag, _ctx.x, 0.3, _ctx.z, 0, 0, smooth(4.9, 5.3, t) * (1 - smooth(6.1, 6.5, t)));
@@ -787,7 +785,7 @@ function updateLabels(t, S) {
   });
   { const q = posOf(SHOOTER, 8.9); place(openTag, q[0], 8.6, q[1], 0, -26, smooth(8.7, 9.1, t) * (1 - smooth(9.9, 10.2, t))); }
   place(doneTag, 0, 12.4, 0, -46, -8, smooth(10.35, 10.65, t) * (1 - smooth(10.9, 11.3, t)));
-  minis.forEach((m, i) => place(manyTags[i], m.cx, 0.5, m.cz - 2.2, 0, 0, smooth(11.2 + i * 0.12, 11.6 + i * 0.12, t)));
+  if ((t > 9) !== !!coachMode) { coachMode = t > 9 ? 1 : 0; coachTag.innerHTML = coachMode ? '<b>You</b> one person, one ball, many teams' : '<b>Coach</b> you'; }
   // handoff callout rides with the ball during each pass
   let pi = -1;
   PASSES.forEach((p, i) => { if (t > p.t0 - 0.2 && t < p.t1 + 0.7) pi = i; });
@@ -810,38 +808,40 @@ function updateLabels(t, S) {
 }
 
 function coachScale(t) { return smooth(0.3, 0.9, t) * (1 - smooth(4.0, 4.6, t)) + 1.5 * smooth(10.4, 10.9, t); }
-function coachPos(t) { return t > 9 ? [MANY.cx, 0] : COACH_AT; }
+function coachPos(t) { return t > 9 ? [ARCH.cx, ARCH.userZ] : COACH_AT; }
 const lanePulse = (t, a, b, c, d) => smooth(a, b, t) * (1 - smooth(c, d, t));
 function updateStory(t) {
   // coach + dotted lines to every player (step 1)
   const cs = coachScale(t), cp = coachPos(t);
   coach.root.visible = cs > 0.02; coach.root.scale.setScalar(Math.max(0.01, cs)); coach.root.position.set(cp[0], 0, cp[1]);
   coach.root.rotation.y = t > 9 ? 0 : Math.PI / 2;
-  IDS.forEach((id, i) => { const [x, z] = posOf(id, t); setLane(coachLanes[i], cp[0], cp[1] - 1.5, x, z, t < 9 ? lanePulse(t, 0.7, 1.2, 2.5, 3.2) * 0.8 : 0); });
   // goal glow (step 2) and again on the swish (step 7)
   const gl = Math.max(lanePulse(t, 1.6, 2.1, 3.0, 3.5) * (0.65 + 0.35 * Math.sin(t * 9)), smooth(SHOT.t1 - 0.05, SHOT.t1 + 0.1, t) * (1 - smooth(10.8, 11.4, t)));
   goalGlow.material.opacity = clamp(gl); goalGlow.scale.setScalar(7 + 5 * gl); goalFloor.material.opacity = clamp(gl) * 0.9;
   // scope: the court lines light up (step 2)
   scopeMat.opacity = lanePulse(t, 2.1, 2.6, 3.2, 3.9) * 0.95;
-  // passing lanes (step 3): dashed ahead of the ball, then the solid trail takes over
-  PASSES.forEach((p, i) => {
-    const a = posOf(p.from, p.t0), b = posOf(p.to, p.t1);
-    setLane(passLanes[i], a[0], a[1], b[0], b[1], lanePulse(t, p.t0 - 0.9, p.t0 - 0.35, p.t1 - 0.05, p.t1 + 0.35) * 0.85);
-  });
   // blocked lanes (step 5), staying visible but faded afterwards (step 6)
   BLOCKED.forEach((b, i) => {
-    const a = posOf(b.from, b.t), c = posOf(b.to, b.t), k = smooth(b.t - 0.15, b.t + 0.25, t) * (1 - 0.6 * smooth(8.0, 8.8, t)) * (1 - smooth(10.0, 10.5, t));
+    const a = posOf(b.from, b.t), c = posOf(b.to, b.t), k = smooth(b.t - 0.15, b.t + 0.25, t) * (1 - 0.85 * smooth(7.2, 7.7, t)) * (1 - smooth(10.0, 10.5, t));
     setLane(badLanes[i], a[0], a[1], c[0], c[1], k * 0.85);
     const bar = badBars[i]; bar.position.set((a[0] + c[0]) / 2, 0.3, (a[1] + c[1]) / 2); bar.rotation.y = -Math.atan2(c[1] - a[1], c[0] - a[0]);
     bar.material.opacity = k; bar.visible = k > 0.02;
   });
-  // step 8: six courts, one coach
-  const mv = smooth(10.5, 11.0, t); manyGroup.visible = mv > 0.01; veil.material.opacity = mv * 0.9;
-  minis.forEach((m, i) => {
-    const k = smooth(10.6 + i * 0.1, 11.1 + i * 0.1, t); m.m.material.opacity = k;
-    const r = smooth(11.4 + i * 0.12, 11.8 + i * 0.12, t); m.mark.material.opacity = r; m.mark.scale.setScalar(m.good ? 0.6 + 0.4 * r : 1);
-    setLane(manyLanes[i], MANY.cx, 0, m.cx, m.cz, t > 10.5 ? smooth(10.9 + i * 0.08, 11.3 + i * 0.08, t) * 0.8 : 0);
+  // step 8: architecture — one person with a ball, one line, six teams
+  const mv = smooth(10.5, 11.0, t); manyGroup.visible = mv > 0.01; veil.material.opacity = mv * 0.96;
+  coach.root.rotation.y = t > 9 ? -Math.PI / 2 : Math.PI / 2;
+  const hold8 = t > 9;
+  coach.armL.sh.rotation.z = hold8 ? 0.5 : 0.5; coach.armR.sh.rotation.z = hold8 ? 0.5 : 2.2; coach.armR.el.rotation.z = hold8 ? 1.1 : 0.4; coach.armL.el.rotation.z = 1.1;
+  userBall.visible = t > 10.5; userBall.position.set(cp[0], 4.3 * cs, cp[1] + 1.4 * cs); userBall.scale.setScalar(Math.max(0.01, cs / 1.5));
+  const trunkA = smooth(10.9, 11.3, t);
+  const zs = ARCH.rows;
+  setLane(archLines[0], ARCH.cx, ARCH.userZ + 3.2, ARCH.cx, zs[2], trunkA * 0.9);
+  blocks.forEach((b, i) => {
+    const k = smooth(11.1 + i * 0.12, 11.5 + i * 0.12, t); b.m.material.opacity = k;
+    const inner = b.col === 0 ? ARCH.cols[0] + ARCH.w / 2 : ARCH.cols[1] - ARCH.w / 2;
+    setLane(archLines[1 + i], ARCH.cx, b.cz, inner, b.cz, k * 0.9);
   });
+  archDots.forEach(d => { d.material.opacity = trunkA; });
 }
 function frame(now) {
   requestAnimationFrame(frame);
