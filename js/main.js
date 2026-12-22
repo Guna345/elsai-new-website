@@ -213,12 +213,12 @@ function ballPos(t, out) {
 
 /* camera keyframes: [t, px,py,pz, lx,ly,lz] */
 const CAM = [
-  [0,    -23, 100, 12,  -23, 0, 5],
-  [1.4,  -23, 96, 12,   -23, 0, 5],
-  [3.0,  -23, 92, 12,   -23, 0, 3],
-  [4.6,  -23, 90, 10,   -23, 0, 2],
-  [6.2,  -23, 90, 9,    -23, 0, 0],
-  [7.8,  -23, 90, 10,   -23, 0, 2],
+  [0,    -23, 108, 10,  -23, 0, 0],
+  [1.4,  -23, 108, 10,  -23, 0, 0],
+  [3.0,  -23, 108, 10,  -23, 0, 0],
+  [4.6,  -23, 108, 10,  -23, 0, 0],
+  [6.2,  -23, 108, 10,  -23, 0, 0],
+  [7.8,  -23, 108, 10,  -23, 0, 0],
   [9.0,  -22, 50, 24,   -12, 2, 6],
   [9.5,  -26, 27, 24,   -6,  5, 3.5],
   [10.4, -10, 16, 14,    0,  9, 0],
@@ -466,7 +466,7 @@ function makePlayer(id, kind = 'o') {
   return { id, root, body, legL, legR, armL, armR };
 }
 const players = Object.fromEntries(ALL.map(id => [id, makePlayer(id, DEF.includes(id) ? 'd' : 'o')]));
-const COACH_AT = [-22, 29];
+const COACH_AT = [-22, 27.5];
 const coach = makePlayer(99, 'c');
 coach.root.position.set(COACH_AT[0], 0, COACH_AT[1]); coach.root.rotation.y = Math.PI / 2;
 coach.armR.sh.rotation.z = 2.2; coach.armR.el.rotation.z = 0.4; coach.armL.sh.rotation.z = 0.5; coach.armL.el.rotation.z = 1.2;
