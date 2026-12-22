@@ -114,6 +114,22 @@
     .ui .left{gap:14px}
   }
   @media (prefers-reduced-motion:reduce){ .legend span{transition:none} }
+  /* short screens and fixed-height embeds (e.g. Framer): keep text, run log and controls all visible */
+  @media (min-width:761px) and (max-height:720px){
+    .copy,.opening{top:42%}
+    .beat{font-size:clamp(22px,2.5vw,32px)}
+    .beat .step{margin-bottom:8px}
+    .beat .bd{font-size:14.5px;line-height:1.45;margin-top:12px}
+    .heading{font-size:clamp(36px,4.6vw,58px)}
+    .sub{font-size:14.5px;margin-top:12px}
+    .runlog{bottom:46px;padding:8px 12px}
+  }
+  @media (min-width:761px) and (max-height:600px){
+    .copy,.opening{top:39%}
+    .beat{font-size:clamp(20px,2.2vw,27px)}
+    .beat .bd{font-size:13.5px;margin-top:10px}
+    .runlog .rl-row span{display:none}
+  }
 </style>
 </head>
 <body>
