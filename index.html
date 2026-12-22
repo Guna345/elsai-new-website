@@ -25,14 +25,6 @@
   button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 
   /* ---------- nav ---------- */
-  .nav{position:fixed;inset:0 0 auto 0;z-index:20;display:flex;align-items:center;justify-content:space-between;
-       padding:18px clamp(20px,4vw,56px);pointer-events:none}
-  .nav>*{pointer-events:auto}
-  .logo{display:flex;align-items:center;height:42px;padding:0 14px;border-radius:12px;background:#fff}.logo img{height:26px;width:auto;display:block}
-  .pills{display:flex;gap:8px}
-  .pill{font-size:12.5px;padding:7px 14px;border-radius:99px;background:rgba(238,243,246,.07);
-        border:1px solid rgba(238,243,246,.08);backdrop-filter:blur(8px)}
-  .pill.solid{background:#fff;border-color:transparent;color:#0a1e30;font-weight:500}
 
   /* ---------- hero ---------- */
   .hero{position:relative;height:calc((var(--screens) + 1) * 100svh);background:var(--paper)}
@@ -48,11 +40,11 @@
     background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>")}
 
   .copy{position:absolute;left:clamp(20px,4vw,56px);top:50%;transform:translateY(-50%);width:min(520px,86vw);pointer-events:none}
-  .opening{position:absolute;z-index:3;top:max(15vh,96px);left:50%;transform:translateX(-50%);width:min(760px,88vw);text-align:center;pointer-events:none;transition:opacity .15s linear}
-  .openfade{position:absolute;inset:0;pointer-events:none;z-index:2;background:linear-gradient(180deg,rgba(10,30,48,.9) 0%,rgba(10,30,48,.7) 34%,rgba(10,30,48,0) 62%)}
-  .eyebrow{font-size:14px;letter-spacing:0;color:var(--ink-dim);margin-bottom:20px;font-weight:400}
+  .opening{position:absolute;z-index:3;left:clamp(20px,4vw,56px);top:50%;transform:translateY(-50%);width:min(520px,86vw);pointer-events:none;transition:opacity .15s linear}
+
+  .eyebrow{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--orange);margin-bottom:14px;font-weight:600}
   .heading{font-family:var(--serif);font-weight:400;font-size:clamp(40px,5.6vw,76px);line-height:1.02;letter-spacing:-.025em}
-  .sub{font-family:var(--serif);font-size:clamp(15px,1.3vw,19px);line-height:1.45;color:var(--ink);margin:22px auto 0;max-width:46ch}
+  .sub{font-size:clamp(15px,1.25vw,18px);line-height:1.5;color:var(--ink-dim);margin-top:18px;max-width:46ch}
   .beats{position:absolute;inset:0}
   .beat{position:absolute;left:0;top:50%;transform:translateY(-50%);width:100%;
         font-family:var(--serif);font-size:clamp(26px,3vw,42px);line-height:1.12;letter-spacing:-.015em}
@@ -114,17 +106,9 @@
   .rl-ctx div{display:flex;gap:4px;flex:1}.rl-ctx i{flex:1;height:5px;border-radius:3px;background:rgba(238,243,246,.14);transition:background .4s}.rl-ctx i.on{background:var(--orange)}
   @media(max-width:760px){.runlog{display:none}.tag{font-size:11px;padding:3px 8px}}
   /* ---------- article stub (the hand-off after the hero) ---------- */
-  .article{position:relative;background:var(--paper);padding:14vh clamp(20px,4vw,56px) 18vh;border-top:1px solid rgba(238,243,246,.07)}
-  .article h2{font-family:var(--serif);font-weight:400;font-size:clamp(28px,3.4vw,48px);letter-spacing:-.015em;max-width:18ch}
-  .article p{font-family:var(--serif);color:var(--ink-dim);font-size:19px;line-height:1.5;max-width:56ch;margin-top:22px}
-  .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px;margin-top:56px;max-width:1000px}
-  .card{padding:22px;border:1px solid rgba(238,243,246,.09);border-radius:14px;background:rgba(238,243,246,.03)}
-  .card h3{font-family:var(--serif);font-weight:400;font-size:22px}
-  .card p{font-size:14px;margin-top:10px;font-family:var(--sans)}
 
   @media (max-width:760px){
-    .pills{display:none}
-    .copy{top:20%;transform:none;width:calc(100vw - 40px)}
+    .copy,.opening{top:20%;transform:none;width:calc(100vw - 40px)}
     .dim{background:linear-gradient(180deg,rgba(8,22,36,.92) 0%,rgba(8,22,36,.55) 38%,transparent 60%)}
     .legend{display:none}
     .ticks button{width:16px}
@@ -135,20 +119,11 @@
 </head>
 <body>
 
-<header class="nav">
-  <a class="logo" href="#" aria-label="elsai home"><img alt="elsai" src="data:image/png;base64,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"></a>
-  <nav class="pills">
-    <span class="pill">Solutions</span><span class="pill">Company</span><span class="pill solid">Contact</span>
-  </nav>
-</header>
-
 <main>
   <section class="hero" id="hero" aria-label="Scroll story: The Play, agent orchestration explained as one basketball possession">
     <div class="stage" id="stage">
       <canvas id="gl" aria-hidden="true"></canvas>
       <div class="dim"></div><div class="mist"></div><div class="grain"></div>
-
-      <div class="openfade" id="openfade"></div>
 
         <div class="opening" id="opening">
           <p class="eyebrow" id="eyebrow"></p>
@@ -175,7 +150,6 @@
           <span data-at="5"><b class="ring"></b>Blocked lane → Dead end</span>
           <span data-at="6"><b class="ring"></b>Swing the ball → Try another path</span>
           <span data-at="7"><b class="ring"></b>Basket → Result</span>
-          <span data-at="8"><b class="ring"></b>Many teams → Agents in parallel</span>
         </div>
       </div>
       <div class="scrollbar-hint"></div>
@@ -183,22 +157,6 @@
     </div>
   </section>
 
-  <section class="article" id="article">
-    <h2>The analogy at a glance</h2>
-    <p>The Play: agent orchestration, explained on a basketball court.</p>
-    <div class="cards">
-      <div class="card"><h3>Coach</h3><p>The human who sets up the agents</p></div>
-      <div class="card"><h3>Practice</h3><p>Prompts, tools and skills</p></div>
-      <div class="card"><h3>Point guard</h3><p>Orchestrator or planner agent</p></div>
-      <div class="card"><h3>Each player</h3><p>A specialised agent</p></div>
-      <div class="card"><h3>A pass</h3><p>A handoff to the next agent</p></div>
-      <div class="card"><h3>The ball</h3><p>Context and state</p></div>
-      <div class="card"><h3>Court lines</h3><p>Scope and guardrails</p></div>
-      <div class="card"><h3>Blocked lane</h3><p>A dead end the team learns from</p></div>
-      <div class="card"><h3>The basket</h3><p>The finished task</p></div>
-      <div class="card"><h3>Many teams</h3><p>Agents running in parallel</p></div>
-    </div>
-  </section>
 </main>
 
 <script type="module" src="./js/main.js"></script>

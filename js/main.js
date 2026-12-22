@@ -18,9 +18,8 @@ const CHAPTERS = [
   { from: 6.2, still: 7.8, screens: 1.0, text: 'Some lanes are blocked', body: 'Defenders close two passing lanes. Those attempts don\'t work: they are dead ends. Agents hit dead ends too: a search that finds nothing, an approach that fails a check.', chip: 'Blocked lane → Dead end' },
   { from: 7.8, still: 9.0, screens: 1.0, text: 'Dead ends show the way', body: 'Each blocked lane tells the team where the defense is. They swing the ball to the other side, and the shooter comes open. Agents learn from failed paths the same way, and try a better one.', chip: 'Swing the ball → Try another path' },
   { from: 9.0, still: 10.4, screens: 1.0, text: 'Swish. The task is done.', body: 'The last agent delivers the result. It only works because of every pass that came before it.', chip: 'Basket → Result' },
-  { from: 10.4, still: 11.9, screens: 1.0, text: 'One coach, many teams', body: 'Next, one person directs several agent teams at once, each trying a different play. Most paths end in dead ends, but the ones that score point to the next question.', chip: 'Many teams → Agents in parallel' },
 ];
-const T_END = 12;                 // story clock length (s)
+const T_END = 11.2;                // story clock length (s)
 const OPEN_SCREENS = 0.5;           // scroll before chapter 1 starts
 const TAIL_SCREENS = 0.4;           // hold on the final frame
 
@@ -223,8 +222,7 @@ const CAM = [
   [9.0,  -22, 50, 24,   -12, 2, 6],
   [9.5,  -26, 27, 24,   -6,  5, 3.5],
   [10.4, -10, 16, 14,    0,  9, 0],
-  [11.3, -20, 92, 2,   -20, 0, -3],
-  [12,   -20, 88, 2,   -20, 0, -3],
+  [11.2, -15, 22, 17,   -1.5, 7, 1],
 ];
 
 /* ---- scroll <-> story-time map (like the reference's storyAt/scrollAt) ---- */
@@ -595,41 +593,6 @@ goalGlow.position.set(0, 10, 0); goalGlow.renderOrder = 7; scene.add(goalGlow);
 const goalFloor = new THREE.Mesh(new THREE.RingGeometry(3.6, 4.2, 64), new THREE.MeshBasicMaterial({ color: 0xff8a4d, transparent: true, opacity: 0, depthWrite: false, toneMapped: false }));
 goalFloor.rotation.x = -Math.PI / 2; goalFloor.position.set(0, 0.12, 0); goalFloor.renderOrder = 5; scene.add(goalFloor);
 
-// step 8: the architecture — one person with a ball, one line down to six agent teams
-const ARCH = { cx: -20, userZ: -19, cols: [-30, -10], rows: [-8, 2.5, 13], w: 14, h: 8.4, scored: [true, false, true, false, true, false] };
-function blockTex(i) {
-  const W = 560, H = 336, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d');
-  const rr = (x, y, w, h, r) => { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); };
-  const ok = ARCH.scored[i], col = ok ? '#2dd4bf' : '#ff4d55';
-  rr(4, 4, W - 8, H - 8, 26); g.fillStyle = '#0f2c47'; g.fill(); g.lineWidth = 4; g.strokeStyle = ok ? 'rgba(45,212,191,.8)' : 'rgba(255,77,85,.75)'; g.stroke();
-  g.fillStyle = '#e8eef2'; g.font = '700 38px "DM Sans",Arial,sans-serif'; g.textBaseline = 'alphabetic'; g.fillText('Agent team ' + (i + 1), 34, 66);
-  g.fillStyle = '#8fa6b8'; g.font = '500 26px "DM Sans",Arial,sans-serif'; g.fillText('a different play', 34, 102);
-  const roles = ['Plan', 'Drive', 'Pass', 'Find gaps', 'Shoot'], x0 = 56, dx = 112;
-  g.strokeStyle = '#4a6a85'; g.lineWidth = 4; g.beginPath(); g.moveTo(x0, 176); g.lineTo(x0 + dx * 4, 176); g.stroke();
-  roles.forEach((r, k) => {
-    const last = k === 4, dead = !ok && k === 3;
-    g.fillStyle = dead ? '#ff4d55' : last && ok ? '#2dd4bf' : '#e8eef2'; g.beginPath(); g.arc(x0 + dx * k, 176, 14, 0, 7); g.fill();
-    g.fillStyle = '#9db3c4'; g.font = '500 22px "DM Sans",Arial,sans-serif'; g.textAlign = 'center'; g.fillText(r, x0 + dx * k, 222); g.textAlign = 'left';
-  });
-  rr(34, 252, 200, 54, 27); g.fillStyle = ok ? 'rgba(45,212,191,.18)' : 'rgba(255,77,85,.18)'; g.fill(); g.strokeStyle = col; g.lineWidth = 3; g.stroke();
-  g.fillStyle = col; g.font = '700 28px "DM Sans",Arial,sans-serif'; g.fillText(ok ? 'Scored' : 'Dead end', 62, 290);
-  g.fillStyle = '#8fa6b8'; g.font = '500 24px "DM Sans",Arial,sans-serif'; g.fillText(ok ? 'points to the next question' : 'learn, try another path', 252, 288);
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
-}
-const manyGroup = new THREE.Group(); scene.add(manyGroup);
-const blocks = Array.from({ length: 6 }, (_, i) => {
-  const col = i % 2, row = (i / 2) | 0, cx = ARCH.cols[col], cz = ARCH.rows[row];
-  const m = new THREE.Mesh(new THREE.PlaneGeometry(ARCH.w, ARCH.h), new THREE.MeshBasicMaterial({ map: blockTex(i), transparent: true, opacity: 0, toneMapped: false }));
-  m.rotation.x = -Math.PI / 2; m.position.set(cx, 0.3, cz); m.renderOrder = 4; manyGroup.add(m);
-  return { m, cx, cz, col, row };
-});
-Promise.all(['500 20px','600 20px','700 20px'].map(f => document.fonts.load(f + ' "DM Sans"'))).then(() => blocks.forEach((b, i) => { b.m.material.map = blockTex(i); b.m.material.needsUpdate = true; })).catch(() => {});
-const archLines = Array.from({ length: 7 }, () => makeLane(0xcfe0ec, 0.3, false, 0.35));
-const archDots = [-8, 2.5, 13].map(z => { const d = new THREE.Mesh(new THREE.CircleGeometry(0.7, 24), new THREE.MeshBasicMaterial({ color: 0xe0642a, transparent: true, opacity: 0, toneMapped: false })); d.rotation.x = -Math.PI / 2; d.position.set(ARCH.cx, 0.42, z); d.renderOrder = 6; scene.add(d); return d; });
-const userBall = new THREE.Mesh(new THREE.SphereGeometry(BALL_R * 1.6, 24, 18), ball.material); userBall.visible = false; scene.add(userBall);
-const veil = new THREE.Mesh(new THREE.PlaneGeometry(400, 400), new THREE.MeshBasicMaterial({ color: 0x0a1e30, transparent: true, opacity: 0, depthWrite: false, toneMapped: false }));
-veil.rotation.x = -Math.PI / 2; veil.position.set(-22, 0.2, 0); veil.renderOrder = 3; manyGroup.add(veil);
-manyGroup.visible = false;
 const coachHead = new THREE.Vector3();
 
 /* =====================================================================
@@ -708,7 +671,7 @@ function updateCamera(t, dt) {
 
 function updateDom(S, t) {
   // opening copy fades as soon as scrolling starts
-  $('opening').style.opacity = String(1 - smooth(0.02, 0.32, S)); $('openfade').style.opacity = String(1 - smooth(0.02, 0.4, S));
+  $('opening').style.opacity = String(1 - smooth(0.02, 0.32, S));
   $('hintScroll').classList.toggle('gone', S > 0.08);
   CHAPTERS.forEach((c, i) => {
     const local = (S - c.S) / c.screens;                         // 0..1 over the chapter
@@ -742,7 +705,6 @@ const ctxTag = mkTag('note', '<b>Context</b> every touch, kept');
 const deadTags = BLOCKED.map(() => mkTag('bad', '<b>Dead end</b>'));
 const openTag = mkTag('note', '<b>Open look</b> another path works');
 const doneTag = mkTag('note', '<b>Task done</b> the result is delivered');
-let coachMode = 0;
 const LOG = [{ t: 0.3, who: 'Coach', what: 'Skills, prompts and tools loaded' }];
 PASSES.forEach((p, i) => LOG.push({ t: p.t1, who: `${ROLE[p.from]} → ${ROLE[p.to]}`, what: `Handoff · context carried: ${i + 1}` }));
 BLOCKED.forEach(b => LOG.push({ t: b.t, who: `${ROLE[b.from]} → ${ROLE[b.to]}`, what: 'Dead end · lane blocked, learn from it' }));
@@ -785,8 +747,7 @@ function updateLabels(t, S) {
     place(deadTags[i], (q[0] + r[0]) / 2, 0.3, (q[1] + r[1]) / 2, i ? 54 : -58, -10, smooth(b.t - 0.1, b.t + 0.3, t) * (1 - smooth(8.4, 8.9, t)));
   });
   { const q = posOf(SHOOTER, 8.9); place(openTag, q[0], 8.6, q[1], 0, -26, smooth(8.7, 9.1, t) * (1 - smooth(9.9, 10.2, t))); }
-  place(doneTag, 0, 12.4, 0, -46, -8, smooth(10.35, 10.65, t) * (1 - smooth(10.9, 11.3, t)));
-  if ((t > 9) !== !!coachMode) { coachMode = t > 9 ? 1 : 0; coachTag.innerHTML = coachMode ? '<b>You</b> one person, one ball, many teams' : '<b>Coach</b> you'; }
+  place(doneTag, 0, 12.4, 0, -46, -8, smooth(10.35, 10.65, t));
   // handoff callout rides with the ball during each pass
   let pi = -1;
   PASSES.forEach((p, i) => { if (t > p.t0 - 0.2 && t < p.t1 + 0.7) pi = i; });
@@ -808,8 +769,8 @@ function updateLabels(t, S) {
   logEl.style.opacity = smooth(0.3, 0.7, S);
 }
 
-function coachScale(t) { return smooth(0.3, 0.9, t) * (1 - smooth(4.0, 4.6, t)) + 1.5 * smooth(10.4, 10.9, t); }
-function coachPos(t) { return t > 9 ? [ARCH.cx, ARCH.userZ] : COACH_AT; }
+function coachScale(t) { return smooth(0.3, 0.9, t) * (1 - smooth(4.0, 4.6, t)); }
+function coachPos() { return COACH_AT; }
 const lanePulse = (t, a, b, c, d) => smooth(a, b, t) * (1 - smooth(c, d, t));
 function updateStory(t) {
   // coach + dotted lines to every player (step 1)
@@ -817,7 +778,7 @@ function updateStory(t) {
   coach.root.visible = cs > 0.02; coach.root.scale.setScalar(Math.max(0.01, cs)); coach.root.position.set(cp[0], 0, cp[1]);
   coach.root.rotation.y = t > 9 ? 0 : Math.PI / 2;
   // goal glow (step 2) and again on the swish (step 7)
-  const gl = Math.max(lanePulse(t, 1.6, 2.1, 3.0, 3.5) * (0.65 + 0.35 * Math.sin(t * 9)), smooth(SHOT.t1 - 0.05, SHOT.t1 + 0.1, t) * (1 - smooth(10.8, 11.4, t)));
+  const gl = Math.max(lanePulse(t, 1.6, 2.1, 3.0, 3.5) * (0.65 + 0.35 * Math.sin(t * 9)), smooth(SHOT.t1 - 0.05, SHOT.t1 + 0.1, t));
   goalGlow.material.opacity = clamp(gl); goalGlow.scale.setScalar(7 + 5 * gl); goalFloor.material.opacity = clamp(gl) * 0.9;
   // scope: the court lines light up (step 2)
   scopeMat.opacity = lanePulse(t, 2.1, 2.6, 3.2, 3.9) * 0.95;
@@ -828,21 +789,6 @@ function updateStory(t) {
     const bar = badBars[i]; bar.position.set((a[0] + c[0]) / 2, 0.3, (a[1] + c[1]) / 2); bar.rotation.y = -Math.atan2(c[1] - a[1], c[0] - a[0]);
     bar.material.opacity = k; bar.visible = k > 0.02;
   });
-  // step 8: architecture — one person with a ball, one line, six teams
-  const mv = smooth(10.5, 11.0, t); manyGroup.visible = mv > 0.01; veil.material.opacity = mv * 0.96;
-  coach.root.rotation.y = t > 9 ? -Math.PI / 2 : Math.PI / 2;
-  const hold8 = t > 9;
-  coach.armL.sh.rotation.z = hold8 ? 0.5 : 0.5; coach.armR.sh.rotation.z = hold8 ? 0.5 : 2.2; coach.armR.el.rotation.z = hold8 ? 1.1 : 0.4; coach.armL.el.rotation.z = 1.1;
-  userBall.visible = t > 10.5; userBall.position.set(cp[0], 4.3 * cs, cp[1] + 1.4 * cs); userBall.scale.setScalar(Math.max(0.01, cs / 1.5));
-  const trunkA = smooth(10.9, 11.3, t);
-  const zs = ARCH.rows;
-  setLane(archLines[0], ARCH.cx, ARCH.userZ + 3.2, ARCH.cx, zs[2], trunkA * 0.9);
-  blocks.forEach((b, i) => {
-    const k = smooth(11.1 + i * 0.12, 11.5 + i * 0.12, t); b.m.material.opacity = k;
-    const inner = b.col === 0 ? ARCH.cols[0] + ARCH.w / 2 : ARCH.cols[1] - ARCH.w / 2;
-    setLane(archLines[1 + i], ARCH.cx, b.cz, inner, b.cz, k * 0.9);
-  });
-  archDots.forEach(d => { d.material.opacity = trunkA; });
 }
 function frame(now) {
   requestAnimationFrame(frame);
@@ -859,8 +805,6 @@ function frame(now) {
 
   for (const id of ALL) posePlayer(players[id], t);
   DEF.forEach(id => { players[id].root.visible = t > 5.7 && t < 10.7; });
-  IDS.forEach(id => { players[id].root.visible = t < 10.9; });
-  ball.visible = t < 10.9; hoop.visible = t < 10.9; goalFloor.visible = t < 10.9;
   updateStory(t);
   ballPos(t, ballV); ball.position.copy(ballV);
   const speed = Math.hypot(...velOf(holderOf(t) > 0 ? holderOf(t) : 9, t));
@@ -871,8 +815,6 @@ function frame(now) {
     r.scale.setScalar(1 + 0.08 * Math.sin(now / 260) + (1 - w) * 0.5);
   }
   updateTrails(t);
-  if (t >= 10.9) trails.forEach(m => { m.visible = false; });
-  if (t >= 10.9) IDS.forEach(id => { rings[id].visible = false; });
   // net ripple when the ball passes through, then damped wobble
   const nt = t - SHOT.t1, bump = nt < -0.1 ? 0 : (nt < 0.2 ? smooth(-0.1, 0.12, nt) : Math.exp(-(nt - 0.2) * 5) * Math.cos((nt - 0.2) * 22) * 0.9 + 0.05 * 0);
   net.scale.set(1 + 0.18 * bump, 1 + 0.35 * bump, 1 + 0.18 * bump);
