@@ -131,6 +131,27 @@
     .beat .bd{font-size:13.5px;margin-top:10px}
     .runlog .rl-row span{display:none}
   }
+  /* phones: words on top, court underneath */
+  @media (max-width:760px){
+    #gl{top:37%;bottom:auto;height:calc(63% - 46px)}
+    .dim{display:none}
+    .mist{background:linear-gradient(180deg,transparent 37%,#0a1e30 37%,rgba(10,30,48,0) 44%)}
+    .copy,.opening{left:20px;width:calc(100% - 40px);top:22px;transform:none}
+    .beat{top:0;transform:none;font-size:clamp(21px,6vw,26px)}
+    .beat .step{margin-bottom:6px;font-size:11px}
+    .beat .bd{font-size:13.5px;line-height:1.45;margin-top:10px}
+    .heading{font-size:clamp(34px,11vw,44px)}
+    .eyebrow{font-size:10.5px;margin-bottom:10px}
+    .sub{font-size:14px;line-height:1.5;margin-top:12px}
+    .runlog,.ui .legend{display:none}
+    .ui button{white-space:nowrap}
+    .tag{font-size:10px;padding:2px 7px}.tag.hand{font-size:11px;padding:4px 9px}.tag.hand small{display:none}
+    .tag.note{font-size:10px}
+    .ui{left:14px;right:14px;font-size:11px}
+    .ui .left{gap:10px}
+    .hint{display:none}
+    .ticks button{width:14px}
+  }
 </style>
 </head>
 <body>

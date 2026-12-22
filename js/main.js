@@ -644,11 +644,14 @@ window.lsi = { forceS: v => { forcedS = v; }, canvas, seek: v => { forcedT = v; 
 let tDisp = 0, tTarget = 0, lastNow = performance.now(), mouse = { x: 0, y: 0 }, mouseS = { x: 0, y: 0 };
 addEventListener('pointermove', e => { mouse.x = e.clientX / innerWidth - .5; mouse.y = e.clientY / innerHeight - .5; });
 let W = 0, H = 0;
+const phoneMQ = matchMedia('(max-width:760px)');
+const isPhone = () => phoneMQ.matches;
 function resize() {
-  W = stage.clientWidth; H = stage.clientHeight;
+  W = canvas.clientWidth; H = canvas.clientHeight;        // on phones the canvas is only the lower part of the stage
   renderer.setSize(W, H, false);
   cam.aspect = W / H;
-  cam.setViewOffset(W, H, W > 900 ? -0.17 * W : 0, W > 900 ? 0 : -0.1 * H, W, H);
+  if (isPhone()) cam.clearViewOffset();
+  else cam.setViewOffset(W, H, W > 900 ? -0.17 * W : 0, W > 900 ? 0 : -0.1 * H, W, H);
   cam.updateProjectionMatrix();
 }
 addEventListener('resize', resize); resize();
@@ -656,9 +659,10 @@ addEventListener('resize', resize); resize();
 const camP = new THREE.Vector3(), camL = new THREE.Vector3();
 function updateCamera(t, dt) {
   const k = sampleKeys(CAM, t);
-  const aspectK = clamp(1.35 / cam.aspect, 1, 2.3);
-  camL.set(k[3], k[4], k[5]);
-  camP.set(k[0], k[1], k[2]).sub(camL).multiplyScalar(aspectK).add(camL);
+  const aspectK = isPhone() ? clamp(1.02 / cam.aspect, 0.9, 1.9) : clamp(1.35 / cam.aspect, 1, 2.3);
+  const recentre = isPhone() ? 4.8 * (1 - smooth(7.8, 9.0, t)) : 0;   // no text beside the court on phones, so centre it
+  camL.set(k[3] + recentre, k[4], k[5]);
+  camP.set(k[0] + recentre, k[1], k[2]).sub(camL).multiplyScalar(aspectK).add(camL);
   mouseS.x = damp(mouseS.x, mouse.x, 3, dt); mouseS.y = damp(mouseS.y, mouse.y, 3, dt);
   camP.x += mouseS.x * 2.2 + Math.sin(performance.now() / 3200) * 0.7; camP.y += Math.sin(performance.now() / 4100) * 0.5;
   camP.z += mouseS.y * 0 ; camP.z += mouseS.y * 1.6; camL.x += mouseS.x * 0.8;
@@ -722,7 +726,7 @@ function place(el, x, y, z, dx, dy, a) {
   const W = renderer.domElement.clientWidth, H = renderer.domElement.clientHeight;
   const ok = _pv.z < 1 && a > 0.01;
   el.style.opacity = ok ? a : 0;
-  if (ok) el.style.transform = `translate(${(_pv.x * .5 + .5) * W + dx}px,${(-_pv.y * .5 + .5) * H + dy}px) translate(-50%,-100%)`;
+  if (ok) el.style.transform = `translate(${(_pv.x * .5 + .5) * W + dx + canvas.offsetLeft}px,${(-_pv.y * .5 + .5) * H + dy + canvas.offsetTop}px) translate(-50%,-100%)`;
 }
 let lastPass = -2;
 const _cw = new THREE.Vector3(), _ctx = new THREE.Vector3();
