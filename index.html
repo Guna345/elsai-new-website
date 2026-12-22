@@ -133,9 +133,9 @@
   }
   /* phones: words on top, court underneath */
   @media (max-width:760px){
-    #gl{top:37%;bottom:auto;height:calc(63% - 46px)}
+    #gl{bottom:auto;-webkit-mask-image:linear-gradient(transparent,#000 22px,#000 calc(100% - 14px),transparent);mask-image:linear-gradient(transparent,#000 22px,#000 calc(100% - 14px),transparent)}
     .dim{display:none}
-    .mist{background:linear-gradient(180deg,transparent 37%,#0a1e30 37%,rgba(10,30,48,0) 44%)}
+    .mist{display:none}
     .copy,.opening{left:20px;width:calc(100% - 40px);top:22px;transform:none}
     .beat{top:0;transform:none;font-size:clamp(21px,6vw,26px)}
     .beat .step{margin-bottom:6px;font-size:11px}

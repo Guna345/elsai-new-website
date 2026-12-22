@@ -646,7 +646,19 @@ addEventListener('pointermove', e => { mouse.x = e.clientX / innerWidth - .5; mo
 let W = 0, H = 0;
 const phoneMQ = matchMedia('(max-width:760px)');
 const isPhone = () => phoneMQ.matches;
+/** phones: put the court directly under the longest piece of text, never stretched taller than it needs */
+function fitPhoneCourt() {
+  canvas.style.top = canvas.style.height = '';
+  if (!isPhone()) return;
+  const box = stage.getBoundingClientRect();
+  const textBottom = Math.max(...[$('opening'), ...CHAPTERS.map(c => c.el)].map(el => el.getBoundingClientRect().bottom - box.top));
+  const free = stage.clientHeight - textBottom - 44;              // 44px = control bar
+  const h = Math.max(180, Math.min(free, stage.clientWidth * 1.0));
+  canvas.style.top = Math.round(textBottom + Math.max(0, free - h) / 2) + 'px';
+  canvas.style.height = Math.round(h) + 'px';
+}
 function resize() {
+  fitPhoneCourt();
   W = canvas.clientWidth; H = canvas.clientHeight;        // on phones the canvas is only the lower part of the stage
   renderer.setSize(W, H, false);
   cam.aspect = W / H;
